@@ -1,0 +1,19 @@
+{
+  "name": "Estúdio de Luta 2D",
+  "short_name": "Luta 2D",
+  "description": "Jogo de luta 2D com personalização de membros e golpes.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10131a",
+  "theme_color": "#10131a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

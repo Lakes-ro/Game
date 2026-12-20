@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#10131a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Estúdio de Luta 2D Personalizável</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #10131a;
+    color: #e5e7eb;
+    font-family: Arial, sans-serif;
+    padding: 10px;
+  }
+  .app {
+    max-width: 1260px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 390px;
+    gap: 14px;
+  }
+  @media (max-width: 980px) {
+    .app { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: #181d28;
+    border: 1px solid #2b3446;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .hud {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .hud-box { flex: 1; }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  .bar {
+    height: 14px;
+    background: #273042;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #3c485e;
+    margin-bottom: 4px;
+  }
+  .hp { height: 100%; background: #ef4444; width: 100%; }
+  .sp-bar { height: 7px; background: #273042; border-radius: 4px; overflow: hidden; border: 1px solid #3c485e; }
+  .sp { height: 100%; background: #38bdf8; width: 0%; }
+  canvas {
+    width: 100%;
+    height: auto;
+    background: #1e2534;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    display: block;
+    touch-action: none;
+  }
+  .touch-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    user-select: none;
+  }
+  .dpad, .action-pad {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pad-btn {
+    min-width: 52px;
+    height: 48px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: #242d3d;
+    border: 1px solid #475569;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    touch-action: none;
+  }
+  .pad-btn:active, .pad-btn.active {
+    background: #2563eb;
+    border-color: #60a5fa;
+  }
+  .controls-bar {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  button, select, input[type="text"], input[type="number"] {
+    background: #242d3d;
+    color: #f3f4f6;
+    border: 1px solid #3f4d66;
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  button { cursor: pointer; font-weight: bold; }
+  button:hover { background: #313d52; }
+  button.primary { background: #2563eb; border-color: #3b82f6; }
+  button.primary:hover { background: #1d4ed8; }
+  button.danger { background: #991b1b; border-color: #dc2626; }
+  button.danger:hover { background: #7f1d1d; }
+  h3 { font-size: 14px; margin-bottom: 8px; color: #fff; }
+  h4 { font-size: 12px; margin: 10px 0 6px; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.4px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #cbd5e1; }
+  input[type="color"] {
+    width: 100%;
+    height: 28px;
+    border: 1px solid #3f4d66;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"] { width: 100%; cursor: pointer; }
+  .limb-list {
+    max-height: 230px;
+    overflow-y: auto;
+    border: 1px solid #2b3446;
+    border-radius: 6px;
+    padding: 6px;
+    background: #131721;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .limb-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1d2433;
+    border: 1px solid #2e394e;
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .limb-item.active { border-color: #60a5fa; background: #243047; }
+  .editor-box {
+    background: #131721;
+    border: 1px solid #2b3446;
+    border-radius: 6px;
+    padding: 8px;
+    margin-top: 8px;
+  }
+  .check-inline {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  .presets { font-size: 11px; color: #94a3b8; margin-top: 6px; }
+  textarea {
+    width: 100%;
+    height: 70px;
+    background: #0f131b;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    font-size: 11px;
+    padding: 6px;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="panel">
+    <div class="hud">
+      <div class="hud-box">
+        <div class="hud-top">
+          <span id="p1-label">P1</span>
+          <span id="p1-hp-val">100</span>
+        </div>
+        <div class="bar"><div id="p1-hp" class="hp"></div></div>
+        <div class="sp-bar"><div id="p1-sp" class="sp"></div></div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-top">
+          <span id="p2-label">RIVAL</span>
+          <span id="p2-hp-val">100</span>
+        </div>
+        <div class="bar"><div id="p2-hp" class="hp"></div></div>
+        <div class="sp-bar"><div id="p2-sp" class="sp"></div></div>
+      </div>
+    </div>
+
+    <canvas id="game" width="820" height="440"></canvas>
+
+    <div class="touch-controls">
+      <div class="dpad">
+        <button class="pad-btn" data-key="KeyA">←</button>
+        <button class="pad-btn" data-key="KeyD">→</button>
+        <button class="pad-btn" data-key="KeyW">↑ Pulo</button>
+      </div>
+      <div class="action-pad">
+        <button class="pad-btn" data-key="KeyJ">G1</button>
+        <button class="pad-btn" data-key="KeyK">G2</button>
+        <button class="pad-btn" data-key="KeyL">SP</button>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div>
+        <strong>Teclado:</strong> A/D Andar · W Pular · J Golpe 1 · K Golpe 2 · L Especial
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button id="install-btn" style="display:none;" class="primary" onclick="installPWA()">Instalar App</button>
+        <button onclick="resetMatch()">Reiniciar Luta</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Personalizador de Personagem (Sem Código)</h3>
+
+    <div class="btn-row">
+      <button class="primary" onclick="setEditingSlot('p1')">Editando: VOCÊ (P1)</button>
+      <button onclick="setEditingSlot('p2')">Editando: RIVAL (P2)</button>
+    </div>
+
+    <div class="grid-2">
+      <label>
+        Personagem Salvo
+        <select id="roster-select" onchange="loadRosterIntoSlot(this.value)"></select>
+      </label>
+      <label>
+        Nome
+        <input type="text" id="char-name" oninput="updateActiveCharField('name', this.value)">
+      </label>
+    </div>
+
+    <div class="btn-row" style="margin-top:8px;">
+      <button onclick="newBlankCharacter()">+ Novo Vazio</button>
+      <button onclick="saveCurrentToRoster()">Salvar no Elenco</button>
+      <button onclick="createPreset('longhead')">Ex: Cabeça Comprida</button>
+      <button onclick="createPreset('fourarms_oneleg')">Ex: 4 Braços + 1 Perna</button>
+      <button onclick="createPreset('tail_bigarm')">Ex: Cauda + Braço Gigante</button>
+    </div>
+
+    <h4>Aparência, Roupa & Física</h4>
+    <div class="grid-3">
+      <label>Cor Pele <input type="color" id="c-skin" oninput="updateActiveCharField('skinColor', this.value)"></label>
+      <label>Cor Roupa <input type="color" id="c-cloth" oninput="updateActiveCharField('clothColor', this.value)"></label>
+      <label>Cor Detalhe <input type="color" id="c-accent" oninput="updateActiveCharField('accentColor', this.value)"></label>
+    </div>
+
+    <div class="grid-3" style="margin-top:6px;">
+      <label>Velocidade <input type="number" step="0.2" id="n-speed" oninput="updateActiveCharField('speed', parseFloat(this.value) || 4)"></label>
+      <label>Pulo <input type="number" step="0.5" id="n-jump" oninput="updateActiveCharField('jumpForce', parseFloat(this.value) || 14)"></label>
+      <label>Vida Máx <input type="number" step="10" id="n-maxhp" oninput="updateActiveCharField('maxHp', parseFloat(this.value) || 100)"></label>
+    </div>
+
+    <h4>Membros do Personagem (Adicionar / Remover / Modelar)</h4>
+    <div class="grid-2">
+      <label>
+        Tipo de Membro
+        <select id="new-limb-type">
+          <option value="head">Cabeça</option>
+          <option value="torso">Tronco / Barriga</option>
+          <option value="shirt">Camisa / Roupa Tronco</option>
+          <option value="pants">Calça / Roupa Baixo</option>
+          <option value="arm">Braço</option>
+          <option value="leg">Perna</option>
+          <option value="tail">Cauda</option>
+          <option value="claw">Garra / Lâmina</option>
+          <option value="wing">Asa / Placa</option>
+        </select>
+      </label>
+      <div style="display:flex; align-items:flex-end;">
+        <button class="primary" style="width:100%;" onclick="addLimb()">+ Adicionar Membro</button>
+      </div>
+    </div>
+
+    <div id="limb-list" class="limb-list" style="margin-top:8px;"></div>
+
+    <div id="limb-editor" class="editor-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:12px;">Modelar Membro Selecionado</strong>
+        <button class="danger" onclick="removeSelectedLimb()">Remover</button>
+      </div>
+      <div class="grid-2">
+        <label>Nome do Membro <input type="text" id="l-label" oninput="updateSelectedLimb('label', this.value)"></label>
+        <label>
+          Cor do Membro
+          <select id="l-colorMode" onchange="updateSelectedLimb('colorMode', this.value)">
+            <option value="skin">Cor da Pele</option>
+            <option value="cloth">Cor da Roupa</option>
+            <option value="accent">Cor de Destaque</option>
+            <option value="custom">Cor Personalizada</option>
+          </select>
+        </label>
+      </div>
+      <div id="l-custom-color-wrap" style="margin-top:6px; display:none;">
+        <label>Cor Customizada <input type="color" id="l-customColor" oninput="updateSelectedLimb('customColor', this.value)"></label>
+      </div>
+
+      <div class="grid-2" style="margin-top:6px;">
+        <label>Posição X (offset): <span id="v-ox">0</span>
+          <input type="range" id="l-ox" min="-90" max="90" step="1" oninput="updateSelectedLimb('ox', parseFloat(this.value))">
+        </label>
+        <label>Posição Y (offset): <span id="v-oy">0</span>
+          <input type="range" id="l-oy" min="-140" max="60" step="1" oninput="updateSelectedLimb('oy', parseFloat(this.value))">
+        </label>
+      </div>
+
+      <div class="grid-2" style="margin-top:4px;">
+        <label>Comprimento / Largura X: <span id="v-sx">1.0</span>
+          <input type="range" id="l-sx" min="0.2" max="3.5" step="0.05" oninput="updateSelectedLimb('sx', parseFloat(this.value))">
+        </label>
+        <label>Espessura / Altura Y: <span id="v-sy">1.0</span>
+          <input type="range" id="l-sy" min="0.2" max="3.5" step="0.05" oninput="updateSelectedLimb('sy', parseFloat(this.value))">
+        </label>
+      </div>
+
+      <div class="grid-2" style="margin-top:4px;">
+        <label>Ângulo Base (graus): <span id="v-ang">0</span>
+          <input type="range" id="l-ang" min="-180" max="180" step="1" oninput="updateSelectedLimb('angle', parseFloat(this.value))">
+        </label>
+        <label>
+          Função de Golpe
+          <select id="l-atkRole" onchange="updateSelectedLimb('atkRole', this.value)">
+            <option value="none">Apenas Visual</option>
+            <option value="punch">Golpe 1 (Tecla J)</option>
+            <option value="extra">Golpe 2 (Tecla K)</option>
+            <option value="special">Especial (Tecla L)</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="check-inline">
+        <input type="checkbox" id="l-anim" onchange="updateSelectedLimb('animate', this.checked)">
+        Animar junto com movimento/golpe
+      </label>
+    </div>
+
+    <h4>Salvar / Exportar / Importar Tudo</h4>
+    <div class="btn-row">
+      <button onclick="exportJSON()">Exportar JSON</button>
+      <button onclick="importJSON()">Importar JSON</button>
+      <button onclick="restoreDefaults()">Restaurar Padrões</button>
+    </div>
+    <textarea id="io-box" placeholder="Aqui aparece o JSON exportado ou cole um JSON para importar..."></textarea>
+    <div class="presets">Tudo é editável ao vivo na tela e salvo automaticamente no seu navegador.</div>
+  </div>
+</div>
+
+<script>
+// PWA: Service Worker + prompt de instalação
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById('install-btn');
+  if (btn) btn.style.display = 'inline-block';
+});
+
+async function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  const btn = document.getElementById('install-btn');
+  if (btn) btn.style.display = 'none';
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  });
+}
+
+const STORAGE_KEY = 'custom_fighter_studio_v1';
+const GROUND_Y = 380;
+const GRAVITY = 0.72;
+
+function makeLimb(type, overrides = {}) {
+  const defaults = {
+    head:  { label: 'Cabeça', type: 'head', ox: 0, oy: -76, sx: 1, sy: 1, angle: 0, colorMode: 'skin', customColor: '#e5e7eb', atkRole: 'none', animate: true },
+    torso: { label: 'Tronco', type: 'torso', ox: 0, oy: -48, sx: 1, sy: 1, angle: 0, colorMode: 'skin', customColor: '#cbd5e1', atkRole: 'none', animate: false },
+    shirt: { label: 'Camisa', type: 'shirt', ox: 0, oy: -52, sx: 1.05, sy: 0.75, angle: 0, colorMode: 'cloth', customColor: '#2563eb', atkRole: 'none', animate: false },
+    pants: { label: 'Calça/Saia', type: 'pants', ox: 0, oy: -32, sx: 1.05, sy: 0.55, angle: 0, colorMode: 'accent', customColor: '#dc2626', atkRole: 'none', animate: false },
+    arm:   { label: 'Braço', type: 'arm', ox: 8, oy: -54, sx: 1, sy: 1, angle: 15, colorMode: 'skin', customColor: '#e5e7eb', atkRole: 'punch', animate: true },
+    leg:   { label: 'Perna', type: 'leg', ox: 0, oy: -28, sx: 1, sy: 1, angle: 0, colorMode: 'skin', customColor: '#e5e7eb', atkRole: 'none', animate: true },
+    tail:  { label: 'Cauda', type: 'tail', ox: -10, oy: -36, sx: 1.4, sy: 1, angle: -25, colorMode: 'accent', customColor: '#f59e0b', atkRole: 'none', animate: true },
+    claw:  { label: 'Garra/Extra', type: 'claw', ox: 10, oy: -42, sx: 1.2, sy: 1, angle: 0, colorMode: 'accent', customColor: '#ef4444', atkRole: 'extra', animate: true },
+    wing:  { label: 'Asa/Placa', type: 'wing', ox: -6, oy: -56, sx: 1.2, sy: 1.2, angle: -20, colorMode: 'cloth', customColor: '#64748b', atkRole: 'special', animate: true }
+  };
+  return Object.assign({ id: 'limb_' + Math.random().toString(36).slice(2, 9) }, defaults[type] || defaults.arm, overrides);
+}
+
+function buildPresets() {
+  const longHead = {
+    id: 'preset_longhead',
+    name: 'Cabeça Comprida',
+    skinColor: '#e2e8f0',
+    clothColor: '#3b82f6',
+    accentColor: '#ef4444',
+    speed: 4.8,
+    jumpForce: 14,
+    maxHp: 100,
+    limbs: [
+      makeLimb('torso', { label: 'Tronco Curto', ox: 0, oy: -36, sx: 0.9, sy: 0.65, angle: 0, colorMode: 'cloth', animate: false }),
+      makeLimb('leg', { label: 'Perna Esq', ox: -7, oy: -22, sx: 0.9, sy: 0.75, angle: 0, colorMode: 'skin', animate: true }),
+      makeLimb('leg', { label: 'Perna Dir', ox: 7, oy: -22, sx: 0.9, sy: 0.75, angle: 0, colorMode: 'skin', animate: true }),
+      makeLimb('head', { label: 'Cabeça Comprida', ox: 12, oy: -68, sx: 2.3, sy: 1.15, angle: -8, colorMode: 'skin', atkRole: 'punch', animate: true }),
+      makeLimb('arm', { label: 'Braço', ox: 6, oy: -42, sx: 0.9, sy: 0.9, angle: 10, colorMode: 'skin', atkRole: 'extra', animate: true })
+    ]
+  };
+
+  const fourArmsOneLeg = {
+    id: 'preset_4arms_1leg',
+    name: '4 Braços + 1 Perna',
+    skinColor: '#f1f5f9',
+    clothColor: '#10b981',
+    accentColor: '#f59e0b',
+    speed: 5.2,
+    jumpForce: 15,
+    maxHp: 110,
+    limbs: [
+      makeLimb('torso', { label: 'Tronco', ox: 0, oy: -48, sx: 1.15, sy: 1.05, angle: 0, colorMode: 'cloth', animate: false }),
+      makeLimb('leg', { label: 'Perna Única (Chute)', ox: 0, oy: -28, sx: 1.35, sy: 1.15, angle: 0, colorMode: 'skin', atkRole: 'extra', animate: true }),
+      makeLimb('arm', { label: 'Braço Superior', ox: 10, oy: -62, sx: 1.15, sy: 1, angle: -10, colorMode: 'skin', atkRole: 'punch', animate: true }),
+      makeLimb('arm', { label: 'Braço Médio', ox: 12, oy: -50, sx: 1.25, sy: 1, angle: 5, colorMode: 'accent', atkRole: 'punch', animate: true }),
+      makeLimb('arm', { label: 'Braço Inferior', ox: 10, oy: -38, sx: 1.1, sy: 1, angle: 20, colorMode: 'skin', atkRole: 'special', animate: true }),
+      makeLimb('arm', { label: 'Braço Traseiro', ox: -10, oy: -54, sx: 1.1, sy: 1, angle: 150, colorMode: 'skin', atkRole: 'none', animate: true }),
+      makeLimb('head', { label: 'Cabeça', ox: 2, oy: -78, sx: 1, sy: 1, angle: 0, colorMode: 'skin', atkRole: 'none', animate: true })
+    ]
+  };
+
+  const tailBigArm = {
+    id: 'preset_tail_bigarm',
+    name: 'Cauda + Braço Maior',
+    skinColor: '#cbd5e1',
+    clothColor: '#8b5cf6',
+    accentColor: '#ec4899',
+    speed: 4.5,
+    jumpForce: 14,
+    maxHp: 115,
+    limbs: [
+      makeLimb('tail', { label: 'Cauda Longa', ox: -12, oy: -34, sx: 2.2, sy: 1.15, angle: -18, colorMode: 'accent', atkRole: 'none', animate: true }),
+      makeLimb('torso', { label: 'Tronco', ox: 0, oy: -48, sx: 1.05, sy: 1, angle: 0, colorMode: 'cloth', animate: false }),
+      makeLimb('leg', { label: 'Perna Esq', ox: -8, oy: -28, sx: 1, sy: 1, angle: 0, colorMode: 'skin', animate: true }),
+      makeLimb('leg', { label: 'Perna Dir', ox: 8, oy: -28, sx: 1, sy: 1, angle: 0, colorMode: 'skin', animate: true }),
+      makeLimb('arm', { label: 'Braço Menor', ox: -4, oy: -54, sx: 0.75, sy: 0.8, angle: 20, colorMode: 'skin', atkRole: 'none', animate: true }),
+      makeLimb('arm', { label: 'Braço Gigante', ox: 12, oy: -52, sx: 2.3, sy: 1.55, angle: 5, colorMode: 'accent', atkRole: 'punch', animate: true }),
+      makeLimb('head', { label: 'Cabeça', ox: 0, oy: -76, sx: 1, sy: 1, angle: 0, colorMode: 'skin', atkRole: 'none', animate: true })
+    ]
+  };
+
+  return [longHead, fourArmsOneLeg, tailBigArm];
+}
+
+function cloneChar(c) {
+  return JSON.parse(JSON.stringify(c));
+}
+
+let state = {
+  roster: [],
+  editingSlot: 'p1',
+  selectedLimbId: null,
+  p1Def: null,
+  p2Def: null
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.roster && parsed.roster.length && parsed.p1Def && parsed.p2Def) {
+        state = parsed;
+        if (!state.selectedLimbId) {
+          const active = getEditingDef();
+          state.selectedLimbId = active.limbs[0]?.id || null;
+        }
+        return;
+      }
+    }
+  } catch (e) {}
+  restoreDefaults(false);
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function restoreDefaults(shouldResetMatch = true) {
+  const presets = buildPresets();
+  state.roster = presets.map(cloneChar);
+  state.p1Def = cloneChar(presets[0]);
+  state.p2Def = cloneChar(presets[1]);
+  state.editingSlot = 'p1';
+  state.selectedLimbId = state.p1Def.limbs[0]?.id || null;
+  saveState();
+  refreshEditorUI();
+  if (shouldResetMatch) resetMatch();
+}
+
+function getEditingDef() {
+  return state.editingSlot === 'p1' ? state.p1Def : state.p2Def;
+}
+
+function setEditingSlot(slot) {
+  state.editingSlot = slot;
+  const def = getEditingDef();
+  state.selectedLimbId = def.limbs[0]?.id || null;
+  saveState();
+  refreshEditorUI();
+}
+
+function createPreset(kind) {
+  const presets = buildPresets();
+  let chosen = presets[0];
+  if (kind === 'fourarms_oneleg') chosen = presets[1];
+  if (kind === 'tail_bigarm') chosen = presets[2];
+  const copy = cloneChar(chosen);
+  copy.id = 'char_' + Date.now();
+  if (state.editingSlot === 'p1') state.p1Def = copy;
+  else state.p2Def = copy;
+  state.selectedLimbId = copy.limbs[0]?.id || null;
+  saveState();
+  refreshEditorUI();
+  resetMatch();
+}
+
+function newBlankCharacter() {
+  const blank = {
+    id: 'char_' + Date.now(),
+    name: 'Novo Lutador',
+    skinColor: '#e5e7eb',
+    clothColor: '#3b82f6',
+    accentColor: '#f59e0b',
+    speed: 4.8,
+    jumpForce: 14,
+    maxHp: 100,
+    limbs: [
+      makeLimb('torso'),
+      makeLimb('head'),
+      makeLimb('arm')
+    ]
+  };
+  if (state.editingSlot === 'p1') state.p1Def = blank;
+  else state.p2Def = blank;
+  state.selectedLimbId = blank.limbs[0].id;
+  saveState();
+  refreshEditorUI();
+  resetMatch();
+}
+
+function saveCurrentToRoster() {
+  const def = cloneChar(getEditingDef());
+  const idx = state.roster.findIndex(r => r.name === def.name);
+  if (idx >= 0) {
+    def.id = state.roster[idx].id;
+    state.roster[idx] = def;
+  } else {
+    def.id = 'char_' + Date.now();
+    state.roster.push(def);
+  }
+  saveState();
+  refreshRosterSelect();
+}
+
+function loadRosterIntoSlot(id) {
+  const found = state.roster.find(r => r.id === id);
+  if (!found) return;
+  const copy = cloneChar(found);
+  if (state.editingSlot === 'p1') state.p1Def = copy;
+  else state.p2Def = copy;
+  state.selectedLimbId = copy.limbs[0]?.id || null;
+  saveState();
+  refreshEditorUI();
+  resetMatch();
+}
+
+function updateActiveCharField(field, value) {
+  const def = getEditingDef();
+  def[field] = value;
+  saveState();
+  syncLiveFighterFromDef(state.editingSlot);
+  if (field === 'name') refreshRosterSelect();
+}
+
+function addLimb() {
+  const type = document.getElementById('new-limb-type').value;
+  const def = getEditingDef();
+  const limb = makeLimb(type);
+  def.limbs.push(limb);
+  state.selectedLimbId = limb.id;
+  saveState();
+  refreshLimbUI();
+  syncLiveFighterFromDef(state.editingSlot);
+}
+
+function removeSelectedLimb() {
+  const def = getEditingDef();
+  if (def.limbs.length <= 1) return;
+  def.limbs = def.limbs.filter(l => l.id !== state.selectedLimbId);
+  state.selectedLimbId = def.limbs[0]?.id || null;
+  saveState();
+  refreshLimbUI();
+  syncLiveFighterFromDef(state.editingSlot);
+}
+
+function updateSelectedLimb(field, value) {
+  const def = getEditingDef();
+  const limb = def.limbs.find(l => l.id === state.selectedLimbId);
+  if (!limb) return;
+  limb[field] = value;
+  saveState();
+  if (field === 'ox') document.getElementById('v-ox').textContent = value;
+  if (field === 'oy') document.getElementById('v-oy').textContent = value;
+  if (field === 'sx') document.getElementById('v-sx').textContent = Number(value).toFixed(2);
+  if (field === 'sy') document.getElementById('v-sy').textContent = Number(value).toFixed(2);
+  if (field === 'angle') document.getElementById('v-ang').textContent = value;
+  if (field === 'colorMode') {
+    document.getElementById('l-custom-color-wrap').style.display = value === 'custom' ? 'block' : 'none';
+  }
+  if (field === 'label') refreshLimbListOnly();
+  syncLiveFighterFromDef(state.editingSlot);
+}
+
+function refreshRosterSelect() {
+  const sel = document.getElementById('roster-select');
+  sel.innerHTML = '';
+  state.roster.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.id;
+    opt.textContent = item.name;
+    sel.appendChild(opt);
+  });
+}
+
+function refreshLimbListOnly() {
+  const def = getEditingDef();
+  const listEl = document.getElementById('limb-list');
+  listEl.innerHTML = '';
+  def.limbs.forEach((limb, idx) => {
+    const row = document.createElement('div');
+    row.className = 'limb-item' + (limb.id === state.selectedLimbId ? ' active' : '');
+    row.onclick = () => {
+      state.selectedLimbId = limb.id;
+      saveState();
+      refreshLimbUI();
+    };
+
+    const title = document.createElement('span');
+    const roleTag = limb.atkRole && limb.atkRole !== 'none' ? ` [${limb.atkRole}]` : '';
+    title.textContent = `${idx + 1}. ${limb.label}${roleTag}`;
+
+    const moveBtns = document.createElement('div');
+    moveBtns.style.display = 'flex';
+    moveBtns.style.gap = '4px';
+
+    const upBtn = document.createElement('button');
+    upBtn.textContent = '↑';
+    upBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (idx > 0) {
+        [def.limbs[idx - 1], def.limbs[idx]] = [def.limbs[idx], def.limbs[idx - 1]];
+        saveState();
+        refreshLimbListOnly();
+        syncLiveFighterFromDef(state.editingSlot);
+      }
+    };
+
+    const dnBtn = document.createElement('button');
+    dnBtn.textContent = '↓';
+    dnBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (idx < def.limbs.length - 1) {
+        [def.limbs[idx + 1], def.limbs[idx]] = [def.limbs[idx], def.limbs[idx + 1]];
+        saveState();
+        refreshLimbListOnly();
+        syncLiveFighterFromDef(state.editingSlot);
+      }
+    };
+
+    moveBtns.appendChild(upBtn);
+    moveBtns.appendChild(dnBtn);
+    row.appendChild(title);
+    row.appendChild(moveBtns);
+    listEl.appendChild(row);
+  });
+}
+
+function refreshLimbUI() {
+  refreshLimbListOnly();
+  const def = getEditingDef();
+  const limb = def.limbs.find(l => l.id === state.selectedLimbId) || def.limbs[0];
+  const editorEl = document.getElementById('limb-editor');
+  if (!limb) {
+    editorEl.style.display = 'none';
+    return;
+  }
+  state.selectedLimbId = limb.id;
+  editorEl.style.display = 'block';
+
+  document.getElementById('l-label').value = limb.label;
+  document.getElementById('l-colorMode').value = limb.colorMode || 'skin';
+  document.getElementById('l-customColor').value = limb.customColor || '#ffffff';
+  document.getElementById('l-custom-color-wrap').style.display = limb.colorMode === 'custom' ? 'block' : 'none';
+
+  document.getElementById('l-ox').value = limb.ox;
+  document.getElementById('v-ox').textContent = limb.ox;
+
+  document.getElementById('l-oy').value = limb.oy;
+  document.getElementById('v-oy').textContent = limb.oy;
+
+  document.getElementById('l-sx').value = limb.sx;
+  document.getElementById('v-sx').textContent = Number(limb.sx).toFixed(2);
+
+  document.getElementById('l-sy').value = limb.sy;
+  document.getElementById('v-sy').textContent = Number(limb.sy).toFixed(2);
+
+  document.getElementById('l-ang').value = limb.angle;
+  document.getElementById('v-ang').textContent = limb.angle;
+
+  document.getElementById('l-atkRole').value = limb.atkRole || 'none';
+  document.getElementById('l-anim').checked = !!limb.animate;
+}
+
+function refreshEditorUI() {
+  refreshRosterSelect();
+  const def = getEditingDef();
+  document.getElementById('char-name').value = def.name;
+  document.getElementById('c-skin').value = def.skinColor;
+  document.getElementById('c-cloth').value = def.clothColor;
+  document.getElementById('c-accent').value = def.accentColor;
+  document.getElementById('n-speed').value = def.speed;
+  document.getElementById('n-jump').value = def.jumpForce;
+  document.getElementById('n-maxhp').value = def.maxHp;
+  refreshLimbUI();
+}
+
+function exportJSON() {
+  document.getElementById('io-box').value = JSON.stringify({
+    roster: state.roster,
+    p1Def: state.p1Def,
+    p2Def: state.p2Def
+  }, null, 2);
+}
+
+function importJSON() {
+  try {
+    const raw = document.getElementById('io-box').value;
+    const data = JSON.parse(raw);
+    if (data.p1Def) state.p1Def = cloneChar(data.p1Def);
+    if (data.p2Def) state.p2Def = cloneChar(data.p2Def);
+    if (Array.isArray(data.roster) && data.roster.length) state.roster = data.roster.map(cloneChar);
+    state.selectedLimbId = getEditingDef().limbs[0]?.id || null;
+    saveState();
+    refreshEditorUI();
+    resetMatch();
+  } catch (e) {
+    alert('JSON inválido.');
+  }
+}
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const keys = {};
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+document.querySelectorAll('.pad-btn').forEach(btn => {
+  const code = btn.getAttribute('data-key');
+  const press = (e) => {
+    e.preventDefault();
+    keys[code] = true;
+    btn.classList.add('active');
+  };
+  const release = (e) => {
+    e.preventDefault();
+    keys[code] = false;
+    btn.classList.remove('active');
+  };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('pointerleave', release);
+});
+
+let p1, p2, gameOverMsg = '';
+
+function makeFighterRuntime(def, x, facing) {
+  const maxHp = def.maxHp || 100;
+  return {
+    def, x, y: GROUND_Y, w: 46, h: 88, vx: 0, vy: 0, facing,
+    hp: maxHp, maxHp, sp: 0, onGround: true,
+    attackType: null, attackTimer: 0, attackCooldown: 0, hasHit: false,
+    hurtTimer: 0, walkPhase: 0
+  };
+}
+
+function syncLiveFighterFromDef(slot) {
+  if (slot === 'p1' && p1) {
+    p1.def = state.p1Def;
+    p1.maxHp = state.p1Def.maxHp || 100;
+    p1.hp = Math.min(p1.hp, p1.maxHp);
+  }
+  if (slot === 'p2' && p2) {
+    p2.def = state.p2Def;
+    p2.maxHp = state.p2Def.maxHp || 100;
+    p2.hp = Math.min(p2.hp, p2.maxHp);
+  }
+}
+
+function resetMatch() {
+  p1 = makeFighterRuntime(state.p1Def, 210, 1);
+  p2 = makeFighterRuntime(state.p2Def, 560, -1);
+  gameOverMsg = '';
+}
+
+function startAttack(f, type) {
+  if (f.attackTimer > 0 || f.attackCooldown > 0 || f.hurtTimer > 0) return;
+  if (type === 'special' && f.sp < 100) return;
+
+  f.attackType = type;
+  f.hasHit = false;
+  if (type === 'special') {
+    f.sp = 0; f.attackTimer = 24; f.attackCooldown = 34;
+  } else if (type === 'extra') {
+    f.attackTimer = 18; f.attackCooldown = 25;
+  } else {
+    f.attackTimer = 14; f.attackCooldown = 19;
+  }
+}
+
+function computeAttackHitbox(f) {
+  if (!f.attackType || f.attackTimer <= 0) return null;
+  const dir = f.facing;
+  const matchingLimbs = (f.def.limbs || []).filter(l => l.atkRole === f.attackType);
+  let reachBonus = 0;
+  matchingLimbs.forEach(l => {
+    reachBonus = Math.max(reachBonus, (l.sx - 1) * 28);
+  });
+
+  if (f.attackType === 'punch') {
+    const w = 36 + Math.max(0, reachBonus);
+    return { x: dir === 1 ? f.x + f.w : f.x - w, y: f.y - 68, w, h: 24, dmg: 10, kb: 6.5, spGain: 15 };
+  }
+  if (f.attackType === 'extra') {
+    const w = 48 + Math.max(0, reachBonus);
+    return { x: dir === 1 ? f.x + f.w - 4 : f.x - w + 4, y: f.y - 54, w, h: 26, dmg: 15, kb: 9, spGain: 22 };
+  }
+  if (f.attackType === 'special') {
+    const w = 82 + Math.max(0, reachBonus);
+    return { x: dir === 1 ? f.x + f.w : f.x - w, y: f.y - 78, w, h: 52, dmg: 26, kb: 14, spGain: 0 };
+  }
+  return null;
+}
+
+function overlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function updateInput() {
+  if (p1.hp <= 0 || p2.hp <= 0 || p1.hurtTimer > 0) return;
+  const spd = p1.def.speed || 4.8;
+  const jmp = p1.def.jumpForce || 14;
+
+  if (keys['KeyA']) { p1.vx = -spd; p1.facing = -1; }
+  else if (keys['KeyD']) { p1.vx = spd; p1.facing = 1; }
+  else p1.vx *= 0.75;
+
+  if (keys['KeyW'] && p1.onGround) {
+    p1.vy = -jmp;
+    p1.onGround = false;
+  }
+
+  if (keys['KeyJ']) startAttack(p1, 'punch');
+  if (keys['KeyK']) startAttack(p1, 'extra');
+  if (keys['KeyL']) startAttack(p1, 'special');
+}
+
+function updateAI() {
+  if (p1.hp <= 0 || p2.hp <= 0 || p2.hurtTimer > 0) return;
+  const spd = (p2.def.speed || 4.5) * 0.68;
+  const jmp = p2.def.jumpForce || 14;
+  const dx = p1.x - p2.x;
+  p2.facing = dx >= 0 ? 1 : -1;
+
+  if (Math.abs(dx) > 78) {
+    p2.vx = p2.facing * spd;
+  } else {
+    p2.vx *= 0.72;
+    if (Math.random() < 0.045) {
+      if (p2.sp >= 100) startAttack(p2, 'special');
+      else startAttack(p2, Math.random() < 0.45 ? 'extra' : 'punch');
+    }
+  }
+
+  if (p2.onGround && Math.random() < 0.012) {
+    p2.vy = -jmp;
+    p2.onGround = false;
+  }
+}
+
+function stepFighter(f, opp) {
+  if (f.attackCooldown > 0) f.attackCooldown--;
+  if (f.hurtTimer > 0) f.hurtTimer--;
+  if (f.attackTimer > 0) {
+    f.attackTimer--;
+    if (f.attackTimer === 0) f.attackType = null;
+  }
+
+  f.vy += GRAVITY;
+  f.x += f.vx;
+  f.y += f.vy;
+
+  if (Math.abs(f.vx) > 0.5 && f.onGround) f.walkPhase += 0.22;
+  else f.walkPhase = 0;
+
+  if (f.y >= GROUND_Y) {
+    f.y = GROUND_Y;
+    f.vy = 0;
+    f.onGround = true;
+  }
+  if (f.x < 18) f.x = 18;
+  if (f.x + f.w > canvas.width - 18) f.x = canvas.width - 18 - f.w;
+
+  const hb = computeAttackHitbox(f);
+  if (hb && !f.hasHit && opp.hp > 0) {
+    const oppRect = { x: opp.x, y: opp.y - opp.h, w: opp.w, h: opp.h };
+    if (overlap(hb, oppRect)) {
+      f.hasHit = true;
+      opp.hp = Math.max(0, opp.hp - hb.dmg);
+      opp.hurtTimer = 11;
+      opp.vx = f.facing * hb.kb;
+      f.sp = Math.min(100, f.sp + hb.spGain);
+      opp.sp = Math.min(100, opp.sp + 8);
+    }
+  }
+}
+
+function resolveLimbColor(def, limb) {
+  if (limb.colorMode === 'cloth') return def.clothColor;
+  if (limb.colorMode === 'accent') return def.accentColor;
+  if (limb.colorMode === 'custom') return limb.customColor || '#ffffff';
+  return def.skinColor;
+}
+
+function drawLimbShape(limb, color, atkBoost) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+
+  if (limb.type === 'head') {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14 * limb.sx, 14 * limb.sy, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (limb.type === 'torso' || limb.type === 'shirt' || limb.type === 'pants') {
+    const w = 22 * limb.sx;
+    const h = 34 * limb.sy;
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+  } else if (limb.type === 'arm') {
+    const len = (24 + atkBoost) * limb.sx;
+    const thick = 6 * limb.sy;
+    ctx.lineWidth = thick; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(len, 0, thick * 0.65, 0, Math.PI * 2); ctx.fill();
+  } else if (limb.type === 'leg') {
+    const len = (28 + atkBoost * 0.7) * limb.sx;
+    const thick = 7 * limb.sy;
+    ctx.lineWidth = thick; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, len); ctx.stroke();
+  } else if (limb.type === 'tail') {
+    const len = 34 * limb.sx;
+    const thick = 6 * limb.sy;
+    ctx.lineWidth = thick; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-len * 0.5, -14 * limb.sy, -len, -4 * limb.sy); ctx.stroke();
+  } else if (limb.type === 'claw') {
+    const len = (28 + atkBoost) * limb.sx;
+    ctx.beginPath(); ctx.moveTo(0, -5 * limb.sy); ctx.lineTo(len, 0); ctx.lineTo(0, 5 * limb.sy); ctx.closePath(); ctx.fill();
+  } else if (limb.type === 'wing') {
+    const w = 26 * limb.sx;
+    const h = 18 * limb.sy;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-w, -h); ctx.lineTo(-w * 0.6, h * 0.6); ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawFighter(f) {
+  ctx.save();
+  const cx = f.x + f.w / 2;
+  const fy = f.y;
+
+  if (f.hurtTimer > 0 && Math.floor(f.hurtTimer / 2) % 2 === 0) ctx.globalAlpha = 0.6;
+
+  (f.def.limbs || []).forEach(limb => {
+    ctx.save();
+    ctx.translate(cx + f.facing * limb.ox, fy + limb.oy);
+
+    let extraAngle = 0;
+    let atkBoost = 0;
+    if (limb.animate) {
+      if (limb.type === 'leg') extraAngle = Math.sin(f.walkPhase) * 18;
+      else if (limb.type === 'tail') extraAngle = Math.sin(Date.now() * 0.008) * 12;
+      else if (limb.type === 'arm' || limb.type === 'head') extraAngle = Math.sin(f.walkPhase) * -10;
+    }
+    if (f.attackTimer > 0 && limb.atkRole === f.attackType) {
+      atkBoost = f.attackType === 'special' ? 28 : 18;
+    }
+
+    const rad = (((limb.angle || 0) + extraAngle) * Math.PI) / 180;
+    if (f.facing === -1) ctx.scale(-1, 1);
+    ctx.rotate(rad);
+
+    drawLimbShape(limb, resolveLimbColor(f.def, limb), atkBoost);
+    ctx.restore();
+  });
+
+  if (f.attackType === 'special' && f.attackTimer > 0) {
+    const hb = computeAttackHitbox(f);
+    if (hb) {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.fillRect(hb.x, hb.y, hb.w, hb.h);
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawScene() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#1e2534';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#2e3a52';
+  ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.lineTo(canvas.width, GROUND_Y); ctx.stroke();
+}
+
+function updateHud() {
+  document.getElementById('p1-label').textContent = `P1: ${p1.def.name}`;
+  document.getElementById('p2-label').textContent = `RIVAL: ${p2.def.name}`;
+
+  document.getElementById('p1-hp').style.width = Math.max(0, (p1.hp / p1.maxHp) * 100) + '%';
+  document.getElementById('p1-hp-val').textContent = Math.ceil(p1.hp);
+  document.getElementById('p1-sp').style.width = p1.sp + '%';
+
+  document.getElementById('p2-hp').style.width = Math.max(0, (p2.hp / p2.maxHp) * 100) + '%';
+  document.getElementById('p2-hp-val').textContent = Math.ceil(p2.hp);
+  document.getElementById('p2-sp').style.width = p2.sp + '%';
+
+  if (p1.hp <= 0) gameOverMsg = `${p2.def.name} venceu! Clique em Reiniciar Luta`;
+  else if (p2.hp <= 0) gameOverMsg = `${p1.def.name} venceu! Clique em Reiniciar Luta`;
+
+  if (gameOverMsg) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(gameOverMsg, canvas.width / 2, canvas.height / 2);
+  }
+}
+
+function tick() {
+  updateInput();
+  updateAI();
+  stepFighter(p1, p2);
+  stepFighter(p2, p1);
+  drawScene();
+  drawFighter(p1);
+  drawFighter(p2);
+  updateHud();
+  requestAnimationFrame(tick);
+}
+
+loadState();
+refreshEditorUI();
+resetMatch();
+tick();
+</script>
+</body>
+</html>
