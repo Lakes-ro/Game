@@ -1,0 +1,23 @@
+JOGO DE LUTA - como usar
+
+1. Descompacte a pasta inteira. Os arquivos precisam ficar juntos.
+2. Abra index.html no navegador, ou publique a pasta em um site (Vercel, por exemplo).
+   Para instalar como aplicativo e jogar sem internet, é preciso publicar com https.
+
+ARQUIVOS
+index.html          tela e estilo
+jogo.js             o jogo pronto (gerado a partir de codigo-fonte)
+recursos.js         corpos, peles, cabelos e roupas
+service-worker.js   uso sem internet (aumente a versão ao publicar mudanças)
+codigo-fonte/       código legível
+
+Para gerar jogo.js de novo, dentro de codigo-fonte:
+  npm install three@0.187.0 fflate esbuild
+  npx esbuild jogo.js --bundle --minify --target=es2021 --outfile=../jogo.js
+
+CRÉDITOS E LICENÇAS
+Corpos, peles, cabelos e roupas: MakeHuman (makehumancommunity.org), liberados pelo projeto
+como CC0 (domínio público). Os arquivos vieram de um pacote de 2017 que ainda trazia a
+licença AGPL no cabeçalho; o projeto passou esses recursos para CC0 em 2020.
+Esqueleto: MPFB (makehumancommunity.org), CC0.
+three.js e fflate: licença MIT.
