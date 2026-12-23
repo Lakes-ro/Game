@@ -1,6 +1,6 @@
 // Aumente a versão sempre que mudar a lista de arquivos abaixo.
 const CACHE_PREFIX = 'luta-2d-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v5';
+const CACHE_NAME = CACHE_PREFIX + 'v7';
 const ASSETS = [
   './',
   './index.html',

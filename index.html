@@ -42,6 +42,8 @@
   .toques div { display: flex; gap: 8px; }
   .pad { min-width: 50px; height: 54px; font-size: 15px; border-radius: 10px; touch-action: none; -webkit-touch-callout: none; }
   .pad.on { background: var(--blue); }
+  .toques .acoes { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; justify-content: end; }
+  .toques { align-items: flex-end; }
   .editando .so-luta { display: none; }
   .botoes { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
   .linha { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
@@ -111,19 +113,19 @@
     <div class="envolve">
       <div class="palco"><canvas id="jogo" aria-label="Ringue"></canvas><div id="danos"></div>
         <div id="fim" hidden><strong id="fim-nome"></strong>Toque no ringue ou aperte Enter para lutar de novo</div>
-        <div class="barra-ed"><button id="pose">Ver em guarda</button><button data-testa="KeyJ">Testar golpe 1</button><button data-testa="KeyK">Golpe 2</button><button data-testa="KeyL">Especial</button><button id="desfazer">Desfazer</button></div>
+        <div class="barra-ed"><button id="pose">Ver em guarda</button><button data-testa="KeyJ">Testar golpe 1</button><button data-testa="KeyK">Golpe 2</button><button data-testa="KeyL">Especial</button><button data-testa="KeyU">Rasteira</button><button data-testa="KeyI">Agarrão</button><button data-testa="KeyO">Soco forte</button><button id="desfazer">Desfazer</button></div>
         <div id="carga">Preparando os lutadores…</div>
       </div>
       <div class="toques so-luta">
         <div><button class="pad" data-key="KeyA" aria-label="Esquerda">←</button><button class="pad" data-key="KeyD" aria-label="Direita">→</button><button class="pad" data-key="KeyW" aria-label="Pular">↑</button></div>
-        <div><button class="pad" data-key="KeyJ" aria-label="Golpe 1">G1</button><button class="pad" data-key="KeyK" aria-label="Golpe 2">G2</button><button class="pad" data-key="KeyL" aria-label="Especial">SP</button></div>
+        <div class="acoes"><button class="pad" data-key="KeyJ" aria-label="Golpe 1 (segure para soco forte)">G1</button><button class="pad" data-key="KeyK" aria-label="Golpe 2">G2</button><button class="pad" data-key="KeyL" aria-label="Especial">SP</button><button class="pad" data-key="KeyS" aria-label="Defender">DEF</button><button class="pad" data-key="KeyU" aria-label="Rasteira">RAS</button><button class="pad" data-key="KeyI" aria-label="Agarrão">AGR</button><button class="pad" data-key="KeyQ" aria-label="Esquiva">ESQ</button></div>
       </div>
     </div>
     <div class="botoes">
       <div class="linha"><button id="modo" class="forte">Personalizar</button><button id="reiniciar" class="so-luta">Reiniciar luta</button><button id="som" class="so-luta">Som ligado</button><button id="sangue" class="so-luta">Sangue ligado</button><button id="instalar" hidden>Instalar app</button></div>
-      <label class="so-luta" style="flex-direction:row;align-items:center;gap:6px">Rival <select id="nivel" style="width:auto"><option value="parado">Parado (treino)</option><option value="facil">Fácil</option><option value="normal">Normal</option><option value="dificil">Difícil</option></select></label>
+      <label class="so-luta" style="flex-direction:row;align-items:center;gap:6px">Rival <select id="nivel" style="width:auto"><option value="parado">Parado (treino)</option><option value="facil">Fácil</option><option value="normal">Normal</option><option value="dificil">Difícil</option><option value="brutal">Muito difícil</option></select></label>
     </div>
-    <p class="dica so-luta teclas"><strong>Teclado:</strong> A/D ou setas andam · W ou ↑ pula · J golpe 1 · K golpe 2 · L especial (barra cheia) · P personaliza</p>
+    <p class="dica so-luta teclas"><strong>Teclado:</strong> A/D ou setas andam · W ou ↑ pula · J golpe 1 (segure para soco forte) · K golpe 2 · L especial (barra cheia) · S ou ↓ defende · S+K rasteira · J+K agarrão · Shift ou Q esquiva · P personaliza</p>
   </section>
   <section class="panel" aria-label="Personalizador">
     <h1>Personalizador</h1>
