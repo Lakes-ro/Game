@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10131a">
+<meta name="description" content="Jogo de luta com pessoas 3D e personalização completa do corpo e das roupas.">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-maskable-512.png">
+<title>Estúdio de Luta Personalizável</title>
+<style>
+  :root { --st:env(safe-area-inset-top); --sr:env(safe-area-inset-right); --sb:env(safe-area-inset-bottom); --sl:env(safe-area-inset-left); --bg:#10131a; --panel:#181d28; --inset:#131721; --ctl:#242d3d; --line:#2b3446; --text:#e5e7eb; --muted:#a3b0c2; --blue:#2563eb; --blue2:#60a5fa; color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: max(10px, var(--st)) max(10px, var(--sr)) max(10px, var(--sb)) max(10px, var(--sl)); }
+  .app { max-width: 1680px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 14px; align-items: start; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+  .arena { position: sticky; top: 10px; }
+  .hud { display: flex; gap: 14px; margin-bottom: 10px; }
+  .hud > div { flex: 1; min-width: 0; }
+  .topo { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 4px; }
+  .topo span:not(.n) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n { font-variant-numeric: tabular-nums; }
+  .barra { position: relative; height: 16px; background: #273042; border: 1px solid #3c485e; border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+  .barra.sp { height: 8px; }
+  .barra i { position: absolute; inset: 0; transform-origin: left; background: #ef4444; }
+  .dir .barra i { transform-origin: right; }
+  .barra .ras { background: #fbbf24; } .barra.sp i { background: #38bdf8; transform: scaleX(0); } .barra.sp i.cheio { background: #fde047; }
+  .palco { position: relative; aspect-ratio: 16 / 9; max-height: calc(100vh - 190px); width: 100%; border-radius: 8px; overflow: hidden; background: #05070b; border: 1px solid #334155; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  .editando canvas { touch-action: none; cursor: grab; }
+  #carga { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; font-size: 16px; color: #cbd5e1; background: #05070b; }
+  #danos b { position: absolute; left: 0; top: 0; font-size: 24px; font-weight: 800; color: #fde047; text-shadow: 0 0 4px #000, 0 2px 3px #000; pointer-events: none; }
+  #fim { position: absolute; left: 0; right: 0; top: 0; text-align: center; background: rgba(8,10,16,.6); padding: 6px 12px 8px; font-size: 13px; pointer-events: none; }
+  #fim strong { display: block; font-size: clamp(18px, 2.6vw, 28px); line-height: 1.2; }
+  .barra-ed { position: absolute; left: 8px; right: 8px; bottom: 8px; display: none; flex-wrap: wrap; gap: 6px; justify-content: center; pointer-events: none; }
+  .barra-ed button { pointer-events: auto; background: rgba(24,29,40,.86); }
+  .editando .barra-ed { display: flex; }
+  .toques { display: none; justify-content: space-between; gap: 10px; margin-top: 10px; user-select: none; -webkit-user-select: none; }
+  @media (any-pointer: coarse) { .toques { display: flex; } }
+  .toques div { display: flex; gap: 8px; }
+  .pad { min-width: 50px; height: 54px; font-size: 15px; border-radius: 10px; touch-action: none; -webkit-touch-callout: none; }
+  .pad.on { background: var(--blue); }
+  .toques .acoes { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; justify-content: end; }
+  .toques { align-items: flex-end; }
+  .editando .so-luta { display: none; }
+  .botoes { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+  .linha { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+  .botoes .linha { margin: 0; }
+  button, select, input[type=text], input[type=number] { background: var(--ctl); color: #f3f4f6; border: 1px solid #3f4d66; border-radius: 6px; padding: 7px 10px; font: inherit; font-size: 13px; min-height: 36px; }
+  select, input[type=text], input[type=number] { width: 100%; min-width: 0; }
+  button { cursor: pointer; font-weight: 600; touch-action: manipulation; }
+  button:hover { background: #313d52; }
+  button.forte, button[aria-pressed=true], [role=tab][aria-selected=true] { background: var(--blue); border-color: var(--blue2); }
+  button.troca { background: #1e3a8a; border-color: #3b82f6; }
+  button.perigo { border-color: #b91c1c; color: #fecaca; }
+  button:disabled { opacity: .4; cursor: default; }
+  :focus-visible { outline: 2px solid var(--blue2); outline-offset: 2px; }
+  .seg, .seg4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .seg4 { grid-template-columns: repeat(4, 1fr); margin-top: 10px; }
+  .seg4 button { padding: 7px 4px; }
+  #abas { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+  #abas button { flex: 1 0 auto; padding: 6px 9px; }
+  h1 { font-size: 16px; margin-bottom: 10px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; color: #93c5fd; }
+  .g2, .g3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; align-items: end; }
+  .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #cbd5e1; min-width: 0; }
+  .val { display: flex; justify-content: space-between; gap: 6px; } .val output { color: #fff; font-variant-numeric: tabular-nums; }
+  input[type=color] { width: 100%; height: 36px; border: 1px solid #3f4d66; border-radius: 6px; background: none; padding: 2px; cursor: pointer; }
+  input[type=range] { width: 100%; height: 26px; accent-color: var(--blue2); cursor: pointer; }
+  .marca { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; min-height: 32px; }
+  .marca input { width: 18px; height: 18px; accent-color: var(--blue); flex-shrink: 0; }
+  details { border: 1px solid var(--line); border-radius: 8px; background: var(--inset); padding: 0 10px; margin: 8px 0; }
+  summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
+  .pecas { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .pecas li { display: flex; gap: 4px; background: #1d2433; border: 1px solid #2e394e; border-radius: 7px; padding: 3px; }
+  .pecas li.on { border-color: var(--blue2); background: #243047; }
+  .pecas .nome { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: none; border: 0; text-align: left; overflow: hidden; }
+  .pecas i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #0008; flex-shrink: 0; }
+  .caixa { background: var(--inset); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; }
+  .dica { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  #aviso { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); background: #0b0e14; border: 1px solid #475569; padding: 10px 16px; border-radius: 8px; opacity: 0; pointer-events: none; transition: .2s; z-index: 20; max-width: 90vw; }
+  #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 1000px) {
+    .app { display: flex; flex-direction: column; align-items: stretch; }
+    .arena { position: static; }
+    .editando .arena { position: sticky; top: 0; z-index: 5; box-shadow: 0 8px 20px #000a; padding: 8px; }
+    .editando .hud { display: none; }
+    .editando .palco { aspect-ratio: auto; height: 44vh; }
+    .editando .botoes { margin-top: 6px; }
+    button, select, input[type=text], input[type=number] { min-height: 42px; }
+    select, input[type=text], input[type=number] { font-size: 16px; }
+    .barra-ed { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; pointer-events: auto; bottom: 4px; }
+    .barra-ed button { min-height: 36px; padding: 5px 8px; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+  }
+  @media (max-width: 400px) { .toques div { gap: 5px; } .pad { min-width: 44px; padding: 0 6px; } }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .arena { padding: 6px; } .hud { margin-bottom: 4px; }
+    .palco { max-height: none; height: calc(100vh - 72px); aspect-ratio: auto; } .editando .palco { height: 60vh; }
+    .envolve { position: relative; } .toques { position: absolute; left: 12px; right: 12px; bottom: 10px; margin: 0; pointer-events: none; } .pad { pointer-events: auto; opacity: .78; }
+  }
+  @media (hover: none) and (pointer: coarse) { .teclas { display: none; } }
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="panel arena" aria-label="Luta">
+    <div class="hud">
+      <div><div class="topo"><span id="p1-nome">P1</span><span id="p1-num" class="n">100</span></div><div class="barra"><i id="p1-ras" class="ras"></i><i id="p1-hp"></i></div><div class="barra sp"><i id="p1-sp"></i></div></div>
+      <div class="dir"><div class="topo"><span id="p2-num" class="n">100</span><span id="p2-nome">Rival</span></div><div class="barra"><i id="p2-ras" class="ras"></i><i id="p2-hp"></i></div><div class="barra sp"><i id="p2-sp"></i></div></div>
+    </div>
+    <div class="envolve">
+      <div class="palco"><canvas id="jogo" aria-label="Ringue"></canvas><div id="danos"></div>
+        <div id="fim" hidden><strong id="fim-nome"></strong>Toque no ringue ou aperte Enter para lutar de novo</div>
+        <div class="barra-ed"><button id="pose">Ver em guarda</button><button data-testa="KeyJ">Testar golpe 1</button><button data-testa="KeyK">Golpe 2</button><button data-testa="KeyL">Especial</button><button data-testa="KeyU">Rasteira</button><button data-testa="KeyI">Agarrão</button><button data-testa="KeyO">Soco forte</button><button id="desfazer">Desfazer</button></div>
+        <div id="carga">Preparando os lutadores…</div>
+      </div>
+      <div class="toques so-luta">
+        <div><button class="pad" data-key="KeyA" aria-label="Esquerda">←</button><button class="pad" data-key="KeyD" aria-label="Direita">→</button><button class="pad" data-key="KeyW" aria-label="Pular">↑</button></div>
+        <div class="acoes"><button class="pad" data-key="KeyJ" aria-label="Golpe 1 (segure para soco forte)">G1</button><button class="pad" data-key="KeyK" aria-label="Golpe 2">G2</button><button class="pad" data-key="KeyL" aria-label="Especial">SP</button><button class="pad" data-key="KeyS" aria-label="Defender">DEF</button><button class="pad" data-key="KeyU" aria-label="Rasteira">RAS</button><button class="pad" data-key="KeyI" aria-label="Agarrão">AGR</button><button class="pad" data-key="KeyQ" aria-label="Esquiva">ESQ</button></div>
+      </div>
+    </div>
+    <div class="botoes">
+      <div class="linha"><button id="modo" class="forte">Personalizar</button><button id="reiniciar" class="so-luta">Reiniciar luta</button><button id="som" class="so-luta">Som ligado</button><button id="sangue" class="so-luta">Sangue ligado</button><button id="instalar" hidden>Instalar app</button><button id="trocar-jogo" class="troca" hidden>🔫 Ir para o Tiro</button></div>
+      <label class="so-luta" style="flex-direction:row;align-items:center;gap:6px">Rival <select id="nivel" style="width:auto"><option value="parado">Parado (treino)</option><option value="facil">Fácil</option><option value="normal">Normal</option><option value="dificil">Difícil</option><option value="brutal">Muito difícil</option></select></label>
+    </div>
+    <p class="dica so-luta teclas"><strong>Teclado:</strong> A/D ou setas andam · W ou ↑ pula · J golpe 1 (segure para soco forte) · K golpe 2 · L especial (barra cheia) · S ou ↓ defende · S+K rasteira · J+K agarrão · Shift ou Q esquiva · P personaliza</p>
+  </section>
+  <section class="panel" aria-label="Personalizador">
+    <h1>Personalizador</h1>
+    <div class="seg"><button data-lado="p1">Você (P1)</button><button data-lado="p2">Rival (P2)</button></div>
+    <div id="abas" role="tablist"></div>
+    <div id="pagina"></div>
+  </section>
+</main>
+<div id="aviso" role="status"></div>
+<input type="file" id="arquivo" accept=".json,application/json" hidden>
+<script>window.RECURSOS = (parent !== window && parent.RECURSOS) || null; if (!window.RECURSOS) document.write('<script src="../recursos.js"><\/script>');</script>
+<script src="jogo.js"></script>
+</body>
+</html>

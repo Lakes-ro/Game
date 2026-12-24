@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="description" content="Jogo de tiro 3D em terceira pessoa com personagens totalmente personalizáveis. Joga no celular e sem internet.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arena de Tiro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-maskable-512.png">
+<title>Arena de Tiro</title>
+<meta name="claude:search" content="Jogo de tiro 3D em terceira pessoa para celular e computador, no estilo arena. Tem modos sobrevivência, duelo e todos contra todos, controles de toque e personalizador de personagens.">
+<style>
+  :root { --bg:#0d1117; --panel:#161b24; --inset:#11151d; --ctl:#232b39; --line:#2c3546; --text:#eceff4; --muted:#a7b2c3; --blue:#d9480f; --blue2:#ff9f5a; --st:env(safe-area-inset-top); --sr:env(safe-area-inset-right); --sb:env(safe-area-inset-bottom); --sl:env(safe-area-inset-left); color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; position: fixed; inset: 0; }
+  #jogo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button, select, input { font: inherit; color: inherit; }
+  button { background: var(--ctl); border: 1px solid #3a465b; border-radius: 7px; padding: 8px 12px; font-weight: 600; cursor: pointer; }
+  button:hover { background: #2d3749; } button:disabled { opacity: .45; cursor: default; }
+  button.forte, [aria-pressed=true], [aria-selected=true] { background: var(--blue) !important; border-color: #ff8a4a !important; color: #fff; }
+  button.perigo { color: #fecaca; border-color: #7f1d1d; }
+  :focus-visible { outline: 2px solid var(--blue2); outline-offset: 2px; }
+  select, input[type=text], input[type=number] { width: 100%; background: var(--ctl); border: 1px solid #3a465b; border-radius: 7px; padding: 8px 10px; min-height: 40px; font-size: 16px; user-select: text; -webkit-user-select: text; }
+  .tela { position: fixed; display: none; z-index: 10; }
+  #carga { inset: 0; background: var(--bg); place-items: center; text-align: center; padding: 24px; font-size: 16px; color: #cbd5e1; z-index: 30; }
+  [data-tela=carga] #carga, [data-tela=monta] #carga { display: grid; }
+
+  /* menu */
+  #menu { inset: 0 auto 0 0; width: min(54%, 620px); padding: calc(14px + var(--st)) 18px calc(14px + var(--sb)) calc(22px + var(--sl)); overflow-y: auto; background: linear-gradient(90deg, rgba(9,12,18,.93) 55%, rgba(9,12,18,.72) 82%, rgba(9,12,18,0)); touch-action: pan-y; }
+  [data-tela=menu] #menu { display: flex; flex-direction: column; gap: 11px; }
+  #menu > * { max-width: 500px; } #menu > :first-child { margin-top: auto; } #menu > :last-child { margin-bottom: auto; }
+  h1 { font-size: 16px; } #menu h1 { font-size: clamp(26px, 5.4vh + 8px, 46px); line-height: 1; font-weight: 800; letter-spacing: -.02em; }
+  .linha { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .rot { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .ops { display: flex; flex-wrap: wrap; gap: 6px; } .ops button { padding: 8px 11px; min-height: 40px; }
+  #m-num { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; margin-top: 8px; font-size: 12px; color: var(--muted); } #m-num div { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 6px; } #m-num i { height: 5px; background: #2a3342; border-radius: 3px; overflow: hidden; } #m-num b { display: block; height: 100%; background: var(--blue2); }
+  .acoes { position: sticky; bottom: calc(-14px - var(--sb)); padding: 8px 0 calc(12px + var(--sb)); margin-left: calc(-22px - var(--sl)); padding-left: calc(22px + var(--sl)); max-width: none !important; background: linear-gradient(90deg, #0a0d13 60%, #0a0d1300); }
+  .troca { background: #9a3412; border-color: #fb923c; }
+  .cabeca { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .cabeca .troca { padding: 7px 12px; min-height: 38px; flex: none; }
+  #jogar { font-size: 19px; padding: 12px 38px; min-height: 52px; }
+  .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* janelas */
+  .janela { inset: 0; background: rgba(7,9,14,.72); place-items: center; padding: 16px; z-index: 20; } [data-tela=pausa] #pausa, [data-tela=fim] #fim { display: grid; }
+  .cartao { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; width: min(400px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .cartao button { min-height: 46px; } .cartao h2 { font-size: 24px; line-height: 1.15; color: var(--text); margin: 0; }
+  #fim-c { color: var(--blue2); font-weight: 700; }
+  dialog { margin: auto; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; width: min(420px, 92vw); max-height: 92vh; } dialog::backdrop { background: rgba(5,7,11,.7); } dialog > * + * { margin-top: 10px; } dialog ol { padding-left: 20px; }
+
+  /* partida */
+  #hud { inset: 0; pointer-events: none; } [data-tela=jogo] #hud, [data-tela=fim] #hud, [data-tela=pausa] #hud { display: block; }
+  #hud > * { position: absolute; }
+  .n { font-variant-numeric: tabular-nums; } .som { text-shadow: 0 1px 3px #000c, 0 0 2px #000; }
+  #vida { left: calc(126px + var(--sl)); top: calc(12px + var(--st)); width: min(270px, 32vw); }
+  .topo { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 3px; } .topo span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barra { position: relative; height: 15px; background: rgba(20,26,36,.75); border: 1px solid rgba(255,255,255,.22); border-radius: 4px; overflow: hidden; margin-bottom: 4px; } .barra.sp { height: 8px; }
+  .barra i { position: absolute; inset: 0; transform-origin: left; background: #ef4444; } .barra .ras { background: #fbbf24; } .barra.sp i { background: #38bdf8; } .barra.sp i.cheio { background: #fde047; }
+  #radar { left: calc(12px + var(--sl)); top: calc(12px + var(--st)); width: 102px; height: 102px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); }
+  #placar { top: calc(10px + var(--st)); left: 50%; transform: translateX(-50%); text-align: center; background: rgba(12,16,24,.62); border-radius: 9px; padding: 5px 16px 6px; white-space: nowrap; } #placar strong { display: block; font-size: 19px; line-height: 1.15; } #placar span { font-size: 12px; color: #d5dce6; }
+  #noticias { top: calc(62px + var(--st)); right: calc(12px + var(--sr)); display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 12px; } #noticias div { background: rgba(12,16,24,.66); padding: 3px 9px; border-radius: 5px; display: flex; gap: 7px; } #noticias span { color: #c3ccd9; } #noticias .bom { background: rgba(154,52,8,.8); } #noticias .bom span { color: #ffe1cc; } #noticias .ruim { background: rgba(120,16,20,.85); } #noticias .ruim span { color: #fecaca; }
+  #mirinha { left: 50%; top: 50%; --g: 8px; } #mirinha i { position: absolute; background: #fff; box-shadow: 0 0 2px #000; } #mirinha.alvo i { background: #ff5a4a; }
+  #mirinha i:nth-child(1), #mirinha i:nth-child(2) { width: 9px; height: 2px; top: -1px; } #mirinha i:nth-child(1) { right: var(--g); } #mirinha i:nth-child(2) { left: var(--g); } #mirinha i:nth-child(3), #mirinha i:nth-child(4) { width: 2px; height: 9px; left: -1px; } #mirinha i:nth-child(3) { bottom: var(--g); } #mirinha i:nth-child(4) { top: var(--g); } #mirinha i:nth-child(5) { width: 2px; height: 2px; left: -1px; top: -1px; }
+  #acerto { left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; opacity: 0; color: #fff; } #acerto.cab { color: #fde047; } #acerto.fim { color: #ff4a3a; transform: scale(1.35); } #acerto svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 1px #000); }
+  #dor { inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 48%, rgba(190,12,16,.78)); }
+  #seta { left: 50%; top: 50%; width: 0; height: 0; opacity: 0; } #seta::before { content: ""; position: absolute; left: -26px; top: -118px; width: 52px; height: 16px; background: #ff3b30; clip-path: polygon(50% 0, 100% 100%, 50% 62%, 0 100%); }
+  #lente { inset: 0; display: none; background: radial-gradient(circle at center, transparent 0 41vmin, #000 41.6vmin); } #lente::before, #lente::after { content: ""; position: absolute; background: #000c; } #lente::before { left: 50%; top: 0; bottom: 0; width: 1.5px; } #lente::after { top: 50%; left: 0; right: 0; height: 1.5px; } .luneta #lente { display: block; } .luneta #mirinha { opacity: 0; }
+  .etq { left: 0; top: 0; font-size: 12px; font-weight: 700; text-align: center; white-space: nowrap; text-shadow: 0 1px 3px #000; } .etq i { display: block; width: 52px; height: 5px; margin: 2px auto 0; background: #0009; border-radius: 3px; overflow: hidden; } .etq b { display: block; height: 100%; background: #ef4444; }
+  #danos { inset: 0; } #danos b { position: absolute; left: 0; top: 0; font-size: 21px; font-weight: 800; color: #fff; text-shadow: 0 0 4px #000, 0 2px 3px #000; } #danos b.cab { color: #fde047; font-size: 27px; }
+  #anuncio { left: 50%; top: 23%; transform: translate(-50%, -8px); opacity: 0; transition: opacity .2s, transform .2s; text-align: center; font-size: 15px; text-shadow: 0 2px 8px #000; white-space: nowrap; } #anuncio.ver { opacity: 1; transform: translate(-50%, 0); } #anuncio strong { display: block; font-size: clamp(26px, 5vw, 44px); line-height: 1.1; }
+  #arma { right: calc(18px + var(--sr)); bottom: calc(16px + var(--sb)); text-align: right; background: rgba(12,16,24,.62); border: 0; border-radius: 9px; padding: 7px 13px; pointer-events: auto; min-width: 136px; overflow: hidden; } #arma-bala { font-size: 27px; font-weight: 800; line-height: 1; } #arma small { display: block; color: #c3ccd9; font-size: 11px; font-weight: 500; } #recarga { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--blue2); }
+  #bt-pausa { right: calc(12px + var(--sr)); top: calc(10px + var(--st)); pointer-events: auto; width: 44px; height: 44px; padding: 11px; background: rgba(12,16,24,.62); }
+  #teclas { left: calc(14px + var(--sl)); bottom: 12px; font-size: 12px; color: #e3e8ef; text-shadow: 0 1px 3px #000; } .toque #teclas { display: none; }
+
+  /* toque */
+  #toque { inset: 0; touch-action: none; pointer-events: auto; display: none; } .toque[data-tela=jogo] #toque { display: block; }
+  #alavanca { position: absolute; left: calc(98px + var(--sl)); top: calc(100% - 104px - var(--sb)); width: 124px; height: 124px; margin: -62px; border-radius: 50%; border: 2px solid rgba(255,255,255,.34); background: rgba(12,16,24,.26); pointer-events: none; opacity: .75; } #alavanca.on { opacity: 1; } #pino { position: absolute; inset: 34px; border-radius: 50%; background: rgba(255,255,255,.6); }
+  .bt { position: absolute; border-radius: 50%; width: 56px; height: 56px; padding: 0; display: grid; place-items: center; background: rgba(12,16,24,.5); border: 2px solid rgba(255,255,255,.4); touch-action: none; right: calc(var(--x) + var(--sr)); bottom: calc(var(--y) + var(--sb)); } .bt svg { width: 52%; height: 52%; } .bt.on { background: rgba(255,255,255,.34); } .bt.ativa { border-color: #fde047; color: #fde047; }
+  .bt.tiro { width: 86px; height: 86px; background: rgba(217,72,15,.74); border-color: #ffb48a; } .bt.tiro.on { background: #ff6a24; } .bt.tiro2 { right: auto; left: calc(22px + var(--sl)); bottom: calc(212px + var(--sb)); width: 58px; height: 58px; }
+  #bt-forca { background: conic-gradient(rgba(255,122,48,.85) var(--c, 0%), rgba(12,16,24,.5) 0); } #bt-agarrao { opacity: .5; } #bt-agarrao.perto { opacity: 1; border-color: #ffb48a; }
+  #danos b.msg { font-size: 17px; color: #7dd3fc; }
+  #bt-granada { background: conic-gradient(rgba(56,189,248,.6) var(--c, 0%), rgba(12,16,24,.5) 0); } #bt-granada.pronta { background: rgba(202,138,4,.85); border-color: #fde047; }
+  .toque #arma { right: calc(250px + var(--sr)); bottom: calc(12px + var(--sb)); }
+
+  /* personalizador */
+  #editor { top: 0; right: 0; bottom: 0; width: 46%; max-width: 520px; background: rgba(18,23,32,.95); border-left: 1px solid var(--line); overflow-y: auto; padding: calc(10px + var(--st)) calc(12px + var(--sr)) calc(16px + var(--sb)) 12px; touch-action: pan-y; } [data-tela=editor] #editor { display: block; }
+  #ed-barra { left: calc(10px + var(--sl)); top: calc(10px + var(--st)); gap: 6px; flex-wrap: wrap; max-width: 50%; } [data-tela=editor] #ed-barra { display: flex; } #ed-barra button { min-height: 36px; padding: 5px 9px; }
+  .seg, .seg4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 9px; } .seg4 { grid-template-columns: repeat(4, 1fr); margin-top: 10px; } .seg4 button { padding: 7px 4px; }
+  #abas { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; } #abas button { flex: 1 0 auto; padding: 6px 9px; min-height: 38px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; color: var(--blue2); }
+  .g2, .g3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; align-items: end; } .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #cbd5e1; min-width: 0; } .val { display: flex; justify-content: space-between; gap: 6px; } .val output { color: #fff; font-variant-numeric: tabular-nums; }
+  input[type=color] { width: 100%; height: 38px; border: 1px solid #3f4d66; border-radius: 6px; background: none; padding: 2px; } input[type=range] { width: 100%; height: 28px; accent-color: var(--blue2); touch-action: pan-y; }
+  .marca { flex-direction: row; align-items: center; gap: 10px; font-size: 14px; min-height: 40px; } .marca input { width: 20px; height: 20px; accent-color: var(--blue); flex-shrink: 0; }
+  details { border: 1px solid var(--line); border-radius: 8px; background: var(--inset); padding: 0 10px; margin: 8px 0; } summary { padding: 11px 0; font-weight: 600; cursor: pointer; }
+  .pecas { list-style: none; display: flex; flex-direction: column; gap: 5px; } .pecas li { display: flex; gap: 4px; background: #1d2433; border: 1px solid #2e394e; border-radius: 7px; padding: 3px; } .pecas li.on { border-color: var(--blue2); } .pecas .nome { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: none; border: 0; text-align: left; overflow: hidden; } .pecas i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #0008; flex-shrink: 0; }
+  .caixa { background: var(--inset); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; } .dica { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  #aviso { position: fixed; left: 50%; bottom: 24%; transform: translate(-50%, 20px); background: #0b0e14ee; border: 1px solid #475569; padding: 9px 15px; border-radius: 8px; opacity: 0; pointer-events: none; transition: .2s; z-index: 40; max-width: 90vw; } #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (orientation: portrait) {
+    #menu { inset: auto 0 0 0; width: 100%; max-height: 62%; padding: 34px 18px calc(16px + var(--sb)); background: linear-gradient(0deg, rgba(9,12,18,.95) 78%, rgba(9,12,18,0)); } #menu > * { max-width: none; width: 100%; } #menu h1 { font-size: 34px; }
+    #editor { top: auto; left: 0; width: 100%; max-width: none; height: 54%; border-left: 0; border-top: 1px solid var(--line); padding-left: 12px; } #ed-barra { max-width: none; right: 0; flex-wrap: nowrap; overflow-x: auto; padding-right: 10px; } #ed-barra button { flex: none; }
+    #vida { width: calc(100vw - 196px); } #placar { top: calc(74px + var(--st)); left: auto; right: 12px; transform: none; padding: 3px 12px; } #noticias { top: calc(130px + var(--st)); }
+    .toque #arma { right: calc(14px + var(--sr)); bottom: calc(300px + var(--sb)); } .bt.tiro2 { bottom: calc(230px + var(--sb)); } .bt[data-a=forca] { --x: 16px !important; --y: 210px !important; } .bt[data-a=defende] { --x: 90px !important; --y: 228px !important; } .bt[data-a=agarrao] { --x: 158px !important; --y: 236px !important; } .bt[data-a=rasteira] { --x: 160px !important; --y: 160px !important; }
+  }
+  @media (orientation: landscape) and (max-height: 430px) { [data-tela=menu] #menu { gap: 6px; padding-top: 8px; } #menu h1 { font-size: 22px; } #m-dica { margin-top: 3px; } #menu select { min-height: 36px; padding: 4px 8px; } .ops button { min-height: 36px; padding: 5px 9px; } #jogar { min-height: 44px; padding: 8px 30px; } #m-num { display: none; } .bt.tiro2 { bottom: calc(188px + var(--sb)); } #radar { width: 86px; height: 86px; } #vida { left: calc(108px + var(--sl)); width: 25vw; } }
+</style>
+</head>
+<body data-tela="carga">
+<canvas id="jogo" aria-label="Arena"></canvas>
+<div id="carga" class="tela" role="status"><span id="carga-txt">Preparando o personagem…</span></div>
+
+<main id="menu" class="tela">
+  <div class="cabeca"><h1>Arena de Tiro</h1><button id="trocar-jogo" class="troca" hidden>🥊 Ir para a Luta</button></div>
+  <div><div class="rot">Modo</div><div id="m-modo" class="ops"></div><p id="m-dica" class="dica"></p></div>
+  <div><div class="rot">Arma principal</div><div id="m-arma" class="ops"></div><div id="m-num"></div></div>
+  <div class="dois"><label>Seu personagem<select id="m-elenco"></select></label><label id="m-rival-l">Rival<select id="m-rival"></select></label></div>
+  <div><div class="rot">Dificuldade</div><div id="m-nivel" class="ops"></div></div>
+  <div class="linha acoes"><button id="jogar" class="forte">Jogar</button><button id="m-editar">Personalizar <span id="m-nome" hidden></span></button><button id="m-sorteio">Sortear</button><button id="m-opcoes">Opções</button><button id="instalar" hidden>Instalar app</button></div>
+</main>
+
+<div id="hud" class="tela">
+  <div id="dor"></div><div id="lente"></div>
+  <div id="danos"></div><div id="seta"></div>
+  <div id="mirinha"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="acerto"><svg viewBox="0 0 34 34" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 4l7 7M30 4l-7 7M4 30l7-7M30 30l-7-7"/></svg></div>
+  <div id="toque">
+    <div id="alavanca"><div id="pino"></div></div>
+    <button class="bt tiro tiro2" data-a="tiro" aria-label="Atirar com a mão esquerda"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 21V10c0-4 1.5-6.5 3-8 1.5 1.5 3 4 3 8v11z"/></svg></button>
+    <button class="bt tiro" data-a="tiro" style="--x:86px;--y:62px" aria-label="Atirar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 21V10c0-4 1.5-6.5 3-8 1.5 1.5 3 4 3 8v11z"/></svg></button>
+    <button class="bt" data-a="mira" id="bt-mira" style="--x:20px;--y:142px" aria-label="Mirar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg></button>
+    <button class="bt" data-a="pula" style="--x:16px;--y:74px" aria-label="Pular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 20l7-7 7 7"/></svg></button>
+    <button class="bt" data-a="recarrega" style="--x:92px;--y:160px" aria-label="Recarregar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.800M20 3v5h-5"/></svg></button>
+    <button class="bt" data-a="forca" id="bt-forca" style="--x:182px;--y:98px" aria-label="Chutar (segure para soco forte)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h7v10l7 4c1.5 1 1.5 5 0 5H7z"/></svg></button>
+    <button class="bt" data-a="granada" id="bt-granada" style="--x:178px;--y:30px" aria-label="Granada"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v3h3l2 4h-2l-1-2h-2v1a7 7 0 1 1-6 0z"/></svg></button>
+    <button class="bt" data-a="esquiva" style="--x:16px;--y:8px" aria-label="Esquivar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5l-7 7 7 7M20 5l-7 7 7 7"/></svg></button>
+    <button class="bt" data-a="defende" style="--x:158px;--y:168px" aria-label="Defender"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></svg></button>
+    <button class="bt" data-a="rasteira" style="--x:246px;--y:104px" aria-label="Rasteira"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 9l5 6h10"/><circle cx="6" cy="4.5" r="1.5" fill="currentColor"/></svg></button>
+    <button class="bt" data-a="agarrao" id="bt-agarrao" style="--x:224px;--y:170px" aria-label="Agarrar e arremessar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21c-3-3-4-6-4-9l2-1 2 3V5h2.500v6V3H12v8-7h2.500v8-5H17v8c0 3-1 5-2 6z"/></svg></button>
+  </div>
+  <canvas id="radar" width="204" height="204"></canvas>
+  <div id="vida" class="som"><div class="topo"><span id="eu-nome"></span><span id="eu-num" class="n"></span></div><div class="barra"><i id="eu-ras" class="ras"></i><i id="eu-hp"></i></div><div class="barra sp"><i id="eu-sp"></i></div></div>
+  <div id="placar"><strong id="placar-t" class="n"></strong><span id="placar-s" class="n"></span></div>
+  <div id="noticias"></div>
+  <div id="anuncio" role="status"></div>
+  <button id="arma" aria-label="Trocar de arma"><small id="arma-nome"></small><span id="arma-bala" class="n"></span> <span id="arma-pente" class="n"></span><small>Trocar: <span id="arma-outra"></span></small><div id="recarga"></div></button>
+  <button id="bt-pausa" aria-label="Pausar"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 2h4v16H4zM12 2h4v16h-4z"/></svg></button>
+  <p id="teclas">WASD anda · mouse mira · clique atira · botão direito aproxima · Espaço pula · R recarrega · F chuta (segure: soco forte) · V rasteira · E agarrão · Shift esquiva · C defende · G granada · Q troca</p>
+</div>
+
+<div id="pausa" class="tela janela"><div class="cartao"><h2>Pausado</h2><button id="p-continua" class="forte">Continuar</button><button id="p-opcoes">Opções</button><button id="p-reinicia">Recomeçar</button><button id="p-sai">Sair para o menu</button><button id="p-trocar" hidden>🥊 Ir para a Luta</button></div></div>
+<div id="fim" class="tela janela"><div class="cartao"><span id="fim-c"></span><h2 id="fim-t"></h2><p id="fim-s"></p><button id="f-denovo" class="forte">Jogar de novo</button><button id="f-menu">Menu</button></div></div>
+
+<div id="ed-barra" class="tela"><button id="ed-volta" class="forte">Pronto</button><button id="desfazer">Desfazer</button><button id="pose">Ver com arma</button><button data-golpe="extra">Chute</button><button data-golpe="rasteira">Rasteira</button><button data-golpe="agarrao">Agarrão</button><button data-golpe="forte">Soco forte</button></div>
+<section id="editor" class="tela" aria-label="Personalizador">
+  <div class="seg"><button data-lado="p1">Você (P1)</button><button data-lado="p2">Rival (P2)</button></div>
+  <div id="abas" role="tablist"></div>
+  <div id="pagina"></div>
+</section>
+
+<dialog id="opcoes"><h1>Opções</h1>
+  <label><span class="val">Sensibilidade da mira</span><input type="range" min="0.3" max="3" step="0.05" data-op="sens"></label>
+  <label class="marca"><input type="checkbox" data-op="assist">Ajuda na mira (toque)</label>
+  <label class="marca"><input type="checkbox" data-op="auto">Atirar sozinho quando a mira estiver no rival</label>
+  <label class="marca"><input type="checkbox" data-op="som">Som</label>
+  <label class="marca"><input type="checkbox" data-op="sangue">Sangue</label>
+  <button id="op-fecha" class="forte">Fechar</button></dialog>
+<dialog id="ajuda-ios"><h1>Instalar no iPhone ou iPad</h1><ol><li>Abra esta página no Safari.</li><li>Toque no botão Compartilhar.</li><li>Escolha "Adicionar à Tela de Início".</li></ol><button id="ios-fecha" class="forte">Entendi</button></dialog>
+<div id="aviso" role="status"></div>
+<input type="file" id="arquivo" accept=".json,application/json" hidden>
+<script>window.RECURSOS = (parent !== window && parent.RECURSOS) || null; if (!window.RECURSOS) document.write('<script src="../recursos.js"><\/script>');</script>
+<script src="jogo.js"></script>
+</body>
+</html>

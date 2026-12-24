@@ -1,23 +1,23 @@
-JOGO DE LUTA - como usar
+LUTA E TIRO - dois jogos em um
 
-1. Descompacte a pasta inteira. Os arquivos precisam ficar juntos.
-2. Abra index.html no navegador, ou publique a pasta em um site (Vercel, por exemplo).
-   Para instalar como aplicativo e jogar sem internet, é preciso publicar com https.
+Abra index.html (publicado com https, como na Vercel ou GitHub Pages).
+O jogo de luta e o de tiro rodam cada um na sua moldura e usam os mesmos personagens.
+Troque de jogo pelo botão "Ir para o Tiro" (na luta) ou "Ir para a Luta" (no menu e na pausa do tiro).
+Lutadores salvos em um jogo aparecem no outro.
 
 ARQUIVOS
-index.html          tela e estilo
-jogo.js             o jogo pronto (gerado a partir de codigo-fonte)
-recursos.js         corpos, peles, cabelos e roupas
-service-worker.js   uso sem internet (aumente a versão ao publicar mudanças)
-codigo-fonte/       código legível
+index.html          página 2 em 1: carrega os dados uma vez e faz a troca entre os jogos
+recursos.js         corpos, peles, cabelos e roupas (usado pelos dois jogos)
+luta/               jogo de luta (index.html e jogo.js)
+tiro/               jogo de tiro (index.html e jogo.js)
+service-worker.js   uso sem internet. Aumente a versão no topo a cada publicação
+codigo-fonte/luta   código legível da luta
+codigo-fonte/tiro   código legível do tiro
 
-Para gerar jogo.js de novo, dentro de codigo-fonte:
-  npm install three@0.187.0 fflate esbuild
-  npx esbuild jogo.js --bundle --minify --target=es2021 --outfile=../jogo.js
+Para gerar jogo.js de novo, dentro de codigo-fonte/luta ou codigo-fonte/tiro:
+  npm install
+  npm run build
 
 CRÉDITOS E LICENÇAS
-Corpos, peles, cabelos e roupas: MakeHuman (makehumancommunity.org), liberados pelo projeto
-como CC0 (domínio público). Os arquivos vieram de um pacote de 2017 que ainda trazia a
-licença AGPL no cabeçalho; o projeto passou esses recursos para CC0 em 2020.
-Esqueleto: MPFB (makehumancommunity.org), CC0.
-three.js e fflate: licença MIT.
+Corpos, peles, cabelos e roupas: MakeHuman (makehumancommunity.org), CC0.
+Esqueleto: MPFB (makehumancommunity.org), CC0. three.js e fflate: licença MIT.
