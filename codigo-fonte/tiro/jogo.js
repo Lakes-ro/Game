@@ -35,7 +35,10 @@ let R,
   danos = [],
   tremor = 0,
   escala = 1,
-  qual = Math.min(2, devicePixelRatio || 1);
+  // no celular a tela já é densa: 1,5x (1,25x nos aparelhos com pouca memória) basta e pesa bem menos que 2x ou 3x
+  qual = Math.min(matchMedia("(pointer: coarse)").matches ? ((navigator.deviceMemory || 8) <= 4 ? 1.25 : 1.5) : 2, devicePixelRatio || 1);
+const CEL = matchMedia("(pointer: coarse)").matches;
+let sombraQ = 0;
 const gente = {},
   montado = {}; // corpos prontos: p1, p2, b1, b2
 const olho = { yaw: Math.PI, pitch: 0, dist: 24, zoom: 1, fov: 62, lado: 3.4 };
@@ -454,6 +457,7 @@ function bate(e, tipo = "extra") {
   if (e.gt > 0 || e.cd > 0 || e.hp <= 0 || e.lanca > 0 || e.caido > 0 || e.esq > 0) return false;
   if ((tipo === "rasteira" || tipo === "agarrao") && !e.chao) return false;
   e.golpe = tipo;
+  e.impulso = 1;
   e.gt = GOLPES[tipo].t;
   e.cd = GOLPES[tipo].cd;
   e.chutou = false;
@@ -481,7 +485,10 @@ function passoGolpe(e) {
   if (e.gt <= 0) return;
   const g = GOLPES[e.golpe],
     x = 1 - e.gt / g.t;
-  if (x > 0.12 && x < 0.55 && e.chao) anda(e, Math.sin(e.yaw) * g.avanca, Math.cos(e.yaw) * g.avanca, 14);
+  if (x > 0.12 && x < 0.55 && e.chao) {
+    const k = g.avanca * (e.impulso || 1);
+    anda(e, Math.sin(e.yaw) * k, Math.cos(e.yaw) * k, 14);
+  }
   if (!e.chutou && chuteExt(e) > 0.7)
     for (const q of vivos) {
       if (!inimigos(e, q) || q.hp <= 0 || q.caido > 0 || q.esq > 6 || Math.abs(q.y - e.y) > 12) continue;
@@ -760,7 +767,24 @@ function passoEu() {
       c = Math.cos(olho.yaw);
     if (esquiva(e, s * ent.mz - c * ent.mx, c * ent.mz + s * ent.mx)) ent.esquiva = 0;
   }
-  for (const g of ["rasteira", "agarrao"]) if (ent[g] && bate(e, g)) ent[g] = 0;
+  if (ent.agarrao && e.gt <= 0 && e.cd <= 0) {
+    // o agarrão sempre funciona: puxa a mira para o rival mais perto à frente e avança até ele
+    let alvo = null,
+      melhor = 40;
+    for (const q of vivos) {
+      if (q === e || q.hp <= 0 || !inimigos(e, q) || Math.abs(q.y - e.y) > 12) continue;
+      const d = Math.hypot(q.x - e.x, q.z - e.z);
+      if (d < melhor && Math.abs(angulo(Math.atan2(q.x - e.x, q.z - e.z) - olho.yaw)) < 1.3) ((melhor = d), (alvo = q));
+    }
+    if (bate(e, "agarrao")) {
+      ent.agarrao = 0;
+      if (alvo) {
+        olho.yaw = e.yaw = Math.atan2(alvo.x - e.x, alvo.z - e.z);
+        e.impulso = limita((melhor - 8) / (GOLPES.agarrao.avanca * GOLPES.agarrao.t * 0.43), 1, 5);
+      } else if (ent.agarrao === 0 && !agarraDica++) aviso("Agarrão: chegue perto de um rival e toque");
+    }
+  }
+  if (ent.rasteira && bate(e, "rasteira")) ent.rasteira = 0;
   if (e.esq > 0) {
     e.pitch = olho.pitch;
     return;
@@ -787,7 +811,7 @@ function passoEu() {
       ent.granada = 0;
       frente(DIR);
       lanca(e, DIR);
-    } else if (ent.granada === 7) aviso("A granada carrega acertando tiros");
+    } else if (ent.granada === 7) aviso(`Granada em ${Math.floor(e.sp)}% — enche acertando tiros e golpes`);
   }
   if (ent.recarrega) {
     ent.recarrega = 0;
@@ -1517,7 +1541,20 @@ function noticia(a, b, como, bom, ruim) {
   while (porId("noticias").children.length > 4) porId("noticias").firstChild.remove();
   setTimeout(() => d.remove(), 5200);
 }
-const etiquetas = new Map();
+const etiquetas = new Map(),
+  ultimo = new Map();
+let agarraDica = 0;
+function estilo(id, k, v) {
+  const c = id + k;
+  if (ultimo.get(c) === v) return;
+  ultimo.set(c, v);
+  const el = porId(id);
+  if (k.startsWith("class:")) el.classList.toggle(k.slice(6), v);
+  else if (k === "hidden") el.hidden = v;
+  else if (k === "n") el.dataset.n = v;
+  else if (k[0] === "-") el.style.setProperty(k, v);
+  else el.style[k] = v;
+}
 function hud() {
   const e = eu,
     a = ARMAS[e.arma];
@@ -1526,33 +1563,36 @@ function hud() {
   poe("eu-hp", e.hp / e.maxHp, 1);
   poe("eu-ras", e.rastro / e.maxHp, 1);
   poe("eu-sp", e.sp / 100, 1);
-  porId("eu-sp").classList.toggle("cheio", e.sp >= 100);
-  porId("bt-granada").classList.toggle("pronta", e.sp >= 100);
-  porId("bt-granada").style.setProperty("--c", e.sp + "%");
-  const perto = e.hp > 0 && vivos.some((q) => q !== e && q.hp > 0 && inimigos(e, q) && Math.hypot(q.x - e.x, q.z - e.z) < 24);
-  porId("bt-agarrao").classList.toggle("perto", perto);
-  porId("bt-forca").style.setProperty("--c", limita(((e.carga - 8) / 22) * 100, 0, 100) + "%");
+  const pronta = e.sp >= 100;
+  estilo("eu-sp", "class:cheio", pronta);
+  estilo("bt-granada", "class:pronta", pronta);
+  estilo("bt-granada", "--c", Math.floor(e.sp) + "%");
+  estilo("bt-granada", "n", pronta ? "Granada" : Math.floor(e.sp / 10) * 10 + "%");
+  const perto = e.hp > 0 && vivos.some((q) => q !== e && q.hp > 0 && inimigos(e, q) && Math.hypot(q.x - e.x, q.z - e.z) < 40);
+  estilo("bt-agarrao", "class:perto", perto);
+  estilo("bt-forca", "--c", Math.round(limita(((e.carga - 8) / 22) * 100, 0, 100)) + "%");
   poe("arma-nome", a.nome);
   poe("arma-bala", e.recarga > 0 ? "···" : String(e.pente[e.arma]));
   poe("arma-pente", "/ " + a.pente);
   poe("arma-outra", ARMAS[e.outra].nome);
-  porId("recarga").style.width = e.recarga > 0 ? `${(1 - e.recarga / a.recarga) * 100}%` : "0";
-  porId("bt-mira").classList.toggle("ativa", ent.mira);
+  estilo("recarga", "width", e.recarga > 0 ? `${Math.round((1 - e.recarga / a.recarga) * 100)}%` : "0");
+  estilo("bt-mira", "class:ativa", !!ent.mira);
   const [p1, p2] = partida.placar();
   poe("placar-t", p1);
   poe("placar-s", p2);
-  const ab = e.hp > 0 ? limita((Math.tan(abertura(e)) / Math.tan((cam.fov * Math.PI) / 360)) * (canvas.clientHeight / 2), 3, 90) : 0;
-  porId("mirinha").style.setProperty("--g", ab.toFixed(1) + "px");
-  porId("mirinha").classList.toggle("alvo", !!naMira);
-  porId("mirinha").hidden = e.hp <= 0;
-  porId("acerto").style.opacity = marcaT > 0 ? 1 : 0;
-  porId("dor").style.opacity = Math.max(dorTela * 0.85, e.hp > 0 && e.hp < e.maxHp * 0.3 ? 0.3 + Math.sin(tempo * 0.1) * 0.12 : 0);
+  const ab = e.hp > 0 ? limita((Math.tan(abertura(e)) / Math.tan((cam.fov * Math.PI) / 360)) * (alt / 2), 3, 90) : 0;
+  estilo("mirinha", "--g", ab.toFixed(0) + "px");
+  estilo("mirinha", "class:alvo", !!naMira);
+  estilo("mirinha", "hidden", e.hp <= 0);
+  estilo("acerto", "opacity", marcaT > 0 ? "1" : "0");
+  estilo("dor", "opacity", Math.max(dorTela * 0.85, e.hp > 0 && e.hp < e.maxHp * 0.3 ? 0.3 + Math.sin(tempo * 0.1) * 0.12 : 0).toFixed(2));
   const st = porId("seta");
   if (setaDe?.v > 0) {
     const an = angulo(olho.yaw - Math.atan2(setaDe.x - e.x, setaDe.z - e.z));
+    ultimo.delete("setaopacity");
     st.style.opacity = Math.min(1, setaDe.v / 20);
-    st.style.transform = `rotate(${an}rad)`;
-  } else st.style.opacity = 0;
+    st.style.transform = `rotate(${an.toFixed(2)}rad)`;
+  } else estilo("seta", "opacity", "0");
   // nomes e vida em cima dos rivais à vista
   for (const q of vivos) {
     if (q === e) continue;
@@ -1571,7 +1611,7 @@ function hud() {
     n.hidden = !ver;
     if (ver) {
       n.firstChild.textContent = q.def.nome;
-      n.style.transform = `translate(${(V1.x * 0.5 + 0.5) * canvas.clientWidth}px,${(0.5 - V1.y * 0.5) * canvas.clientHeight}px) translate(-50%,-100%)`;
+      n.style.transform = `translate(${(V1.x * 0.5 + 0.5) * larg}px,${(0.5 - V1.y * 0.5) * alt}px) translate(-50%,-100%)`;
       n.lastChild.firstChild.style.width = (q.hp / q.maxHp) * 100 + "%";
     }
   }
@@ -1584,7 +1624,7 @@ function hud() {
     V1.copy(d.p).project(cam);
     s.textContent = d.t;
     s.className = d.m ? "msg" : d.c ? "cab" : "";
-    s.style.transform = `translate(${(V1.x * 0.5 + 0.5) * canvas.clientWidth}px,${(0.5 - V1.y * 0.5) * canvas.clientHeight}px) translate(-50%,-50%)`;
+    s.style.transform = `translate(${(V1.x * 0.5 + 0.5) * larg}px,${(0.5 - V1.y * 0.5) * alt}px) translate(-50%,-50%)`;
     s.style.opacity = V1.z < 1 ? Math.min(1, d.v / 18) : 0;
   });
   radar();
@@ -1690,10 +1730,14 @@ function opcoes() {
     else i.value = est[k];
   });
 }
+let larg = innerWidth,
+  alt = innerHeight;
 function ajusta() {
   const w = innerWidth,
     h = innerHeight;
   if (!w || !h) return;
+  larg = w;
+  alt = h;
   R.setPixelRatio(qual * escala);
   R.setSize(w, h, false);
   cam.aspect = w / h;
@@ -1765,11 +1809,12 @@ function desenha() {
           ? escala < 0.8
             ? 1
             : 0
-          : Math.hypot(e.x - cam.position.x, e.z - cam.position.z) * (1 / olho.zoom) > (escala < 0.8 ? 25 : 55)
+          : Math.hypot(e.x - cam.position.x, e.z - cam.position.z) * (1 / olho.zoom) > (CEL ? (escala < 0.8 ? 18 : 32) : escala < 0.8 ? 25 : 55)
             ? 1
             : 0,
       );
   mundo.segue(partida && eu ? eu : { x: 0, z: 0 });
+  if (!CEL || ++sombraQ % (escala < 0.75 ? 3 : 2) === 0 || tela !== "jogo") R.shadowMap.needsUpdate = true;
   R.render(cena, cam);
   if (partida && eu && (tela === "jogo" || tela === "fim")) hud();
 }
@@ -1781,15 +1826,20 @@ function quadro(t) {
   const dt = limita(e, 0, 100);
   if (tela === "jogo") olha(dt);
   sobra += dt;
-  while (sobra >= PASSO) {
+  let passou = false;
+  while (sobra >= PASSO - 2) {
+    // a folga de 2 ms evita pular um passo por causa da oscilação normal do relógio a 60 Hz
     passo();
     sobra -= PASSO;
+    passou = true;
   }
+  // em telas de 90/120 Hz não redesenha quadros em que nada andou
+  if (!passou && tela === "jogo" && dt < PASSO * 0.75) return;
   desenha();
   if (e < 200 && tela === "jogo") {
     media = media * 0.95 + e * 0.05;
-    if (++cont > 90 && !window.__fixo && media > 24 && escala > 0.45) {
-      escala *= 0.84;
+    if (++cont > 60 && !window.__fixo && media > 21 && escala > 0.5) {
+      escala *= 0.86;
       cont = 0;
       media = 16;
       if (escala < 0.8 && mundo.sol.shadow.mapSize.x > 1024) {
@@ -1899,11 +1949,11 @@ function liga() {
   (DENTRO ? parent : window).addEventListener("appinstalled", () => (porId("instalar").hidden = true));
   addEventListener("resize", ajusta);
   if (!DENTRO && "serviceWorker" in navigator && location.protocol.startsWith("http"))
-    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    navigator.serviceWorker.register("../service-worker.js", { scope: "../" }).catch(() => {});
 }
 async function inicia() {
   try {
-    R = new T.WebGLRenderer({ canvas, preserveDrawingBuffer: !!window.__fixo, antialias: qual < 2, powerPreference: "high-performance" });
+    R = new T.WebGLRenderer({ canvas, preserveDrawingBuffer: !!window.__fixo, antialias: !CEL && qual < 2, powerPreference: "high-performance" });
   } catch {
     porId("carga-txt").textContent = "Este aparelho ou navegador não consegue mostrar 3D (WebGL desligado). Tente no Chrome atualizado.";
     return;
@@ -1911,9 +1961,11 @@ async function inicia() {
   R.toneMapping = T.ACESFilmicToneMapping;
   R.toneMappingExposure = 0.92;
   R.shadowMap.enabled = true;
+  R.shadowMap.autoUpdate = false; // a sombra é refeita em quadros alternados no celular
   cena = new T.Scene();
   cam = new T.PerspectiveCamera(60, 16 / 9, 0.5, 2000);
   mundo = montaArena(cena, R);
+  if (CEL) mundo.sol.shadow.mapSize.set(1024, 1024);
   fx = criaEfeitos(cena);
   criaKits();
   carrega();

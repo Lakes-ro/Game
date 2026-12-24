@@ -5,6 +5,12 @@ O jogo de luta e o de tiro rodam cada um na sua moldura e usam os mesmos persona
 Troque de jogo pelo botão "Ir para o Tiro" (na luta) ou "Ir para a Luta" (no menu e na pausa do tiro).
 Lutadores salvos em um jogo aparecem no outro.
 
+NO CELULAR
+A luta fica em tela cheia e deitada assim que você toca num botão (no iPhone, vire o aparelho).
+No tiro, cada botão mostra o nome. O agarrão puxa você até o rival mais perto à frente.
+A granada mostra quanto falta para encher (enche acertando tiros e golpes).
+Os dois jogos usam resolução 1,5x no celular e baixam sozinhos se o aparelho não aguentar.
+
 ARQUIVOS
 index.html          página 2 em 1: carrega os dados uma vez e faz a troca entre os jogos
 recursos.js         corpos, peles, cabelos e roupas (usado pelos dois jogos)

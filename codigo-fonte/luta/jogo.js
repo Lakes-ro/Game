@@ -124,9 +124,20 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyP') setModo(modo === 'editar' ? 'luta' : 'editar'); else if (e.code === 'Enter' && venceu && modo === 'luta' && !t.matches?.('button')) reinicia(); else aperta(SETAS[e.code] || e.code);
 });
 addEventListener('keyup', (e) => { keys[SETAS[e.code] || e.code] = false; }); addEventListener('blur', solta);
+// No celular a luta é jogada deitada: tela cheia e tela travada na horizontal (onde o aparelho deixar).
+const TOQUE = matchMedia('(pointer: coarse)').matches;
+let deitado = false;
+async function deita(sim) {
+  if (!TOQUE || deitado === sim) return; deitado = sim; const topo = DENTRO ? parent : window;
+  try {
+    if (sim && !topo.document.fullscreenElement && !topo.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) await topo.document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+  } catch (e) {}
+  try { if (sim) await topo.screen.orientation?.lock?.('landscape'); else topo.screen.orientation?.unlock?.(); } catch (e) {}
+  if (sim && innerHeight > innerWidth) setTimeout(() => { if (modo === 'luta' && innerHeight > innerWidth && !window.__oculto) aviso('Vire o celular para jogar deitado'); }, 700);
+}
 document.querySelectorAll('.pad').forEach((b) => {
   const c = b.dataset.key, off = () => { keys[c] = false; b.classList.remove('on'); };
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); aperta(c); b.classList.add('on'); });
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); aperta(c); b.classList.add('on'); if (modo === 'luta') deita(true); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => b.addEventListener(n, off)); b.addEventListener('contextmenu', (e) => e.preventDefault());
 });
 
@@ -338,7 +349,7 @@ function camera() {
 const calma = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ========== Tela ========== */
-const cv = $('jogo'); let dpr = Math.min(2, devicePixelRatio || 1);
+const cv = $('jogo'); let dpr = Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, devicePixelRatio || 1); // deitado a tela fica maior: 1,5x no celular mantém a luta lisa
 function tamanho() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; C3.r.setPixelRatio(dpr); C3.r.setSize(w, h, false); C3.cam.aspect = w / h; C3.cam.updateProjectionMatrix(); }
 const memo = {}; function hud(id, v, barra) { if (memo[id] === v) return; memo[id] = v; if (barra) $(id).style.transform = `scaleX(${v})`; else $(id).textContent = v; }
 function placar() {
@@ -377,7 +388,7 @@ function monta(l) {
 function remonta(tudo) { monta(st.lado); if (tudo) for (const l of ['p1', 'p2']) monta(l); if (modo === 'editar') novoEd(); else { anima(p1, true); anima(p2, true); } }
 function novoEd() { ed = cria(st.lado, W / 2, 1); gente.p1.root.visible = st.lado === 'p1'; gente.p2.root.visible = st.lado === 'p2'; }
 function setModo(m) {
-  if (m === modo) return; modo = m; solta(); document.body.classList.toggle('editando', m === 'editar'); $('modo').textContent = m === 'editar' ? 'Voltar à luta' : 'Personalizar';
+  if (m === modo) return; modo = m; solta(); if (m === 'editar') deita(false); document.body.classList.toggle('editando', m === 'editar'); $('modo').textContent = m === 'editar' ? 'Voltar à luta' : 'Personalizar';
   if (m === 'editar') { novoEd(); Object.assign(orbA, orb); textos.length = 0; } else { gente.p1.root.visible = gente.p2.root.visible = true; anel.visible = false; if (pend) { pend = false; monta(st.lado); } anima(p1, true); anima(p2, true); }
 }
 const FOCO = { corpo: [46, 9], rosto: [11.5, 0], cabelo: [13, 0], roupas: [46, 9], extras: [54, 9], esculpir: [40, 9], geral: [46, 9] };
@@ -394,7 +405,7 @@ function esculpe(e, h) {
   P.sculpt(def(), pincel.modo === 'mover' ? esc.v : h.v, pincel.raio, sc, pincel.modo, dir, pincel.espelho); esc.mexeu = true;
 }
 cv.addEventListener('pointerdown', (e) => {
-  document.activeElement?.blur?.(); acorda(); if (modo === 'luta') { if (venceu && quadro - fimQ > 70) reinicia(); return; }
+  document.activeElement?.blur?.(); acorda(); if (modo === 'luta') { deita(true); if (venceu && quadro - fimQ > 70) reinicia(); return; }
   dedos.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId);
   if (abaAtual === 'extras' && dedos.size === 1) { mirar(e); const m = gente[st.lado].pickMembro(raio); if (m) { guardaHist(); arr = m; if (membroSel !== m) { membroSel = m; painel(); } return; } }
   if (abaAtual === 'esculpir' && dedos.size === 1) { const h = mirar(e); if (h) { guardaHist(); esc = { v: h.v, osso: h.osso, x: e.clientX, y: e.clientY, e: { clientX: e.clientX, clientY: e.clientY } }; if (pincel.modo !== 'mover') esculpe(e, h); } } else esc = null;
@@ -533,8 +544,8 @@ let inst = DENTRO ? parent.__convite || null : null; if (inst) $('instalar').hid
 (DENTRO ? parent : window).addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst = e; $('instalar').hidden = false; }); $('instalar').addEventListener('click', async () => { if (!inst) return; inst.prompt(); await inst.userChoice; inst = null; $('instalar').hidden = true; if (DENTRO) parent.__convite = null; });
 if (DENTRO) { $('trocar-jogo').hidden = false; $('trocar-jogo').addEventListener('click', () => parent.__trocaJogo('tiro')); }
 // Chamado pelo 2 em 1 ao mostrar (true) ou esconder (false) este jogo.
-window.__ativo = (sim) => { window.__oculto = !sim; solta(); if (sim) { ant = performance.now(); acum = 0; if (mesclaElenco() && abaAtual === 'geral') painel(); } };
-if (!DENTRO && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+window.__ativo = (sim) => { window.__oculto = !sim; solta(); if (!sim) deitado = false; if (sim) { ant = performance.now(); acum = 0; if (mesclaElenco() && abaAtual === 'geral') painel(); } };
+if (!DENTRO && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register(location.pathname.includes('/luta/') ? '../service-worker.js' : './service-worker.js').catch(() => {});
 
 export function comeca() {
   try { C3 = criarCena(cv); } catch (e) { $('carga').textContent = 'Este aparelho ou navegador não consegue mostrar 3D (WebGL desligado). Tente no Chrome atualizado.'; return; }

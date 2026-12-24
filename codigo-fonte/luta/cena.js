@@ -5,13 +5,13 @@ const rand = (() => { let s = 99; return () => ((s = (s * 16807) % 2147483647) /
 const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 export function criarCena(canvas) {
-  const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const cel = matchMedia('(pointer: coarse)').matches; const r = new THREE.WebGLRenderer({ canvas, antialias: !cel, powerPreference: 'high-performance' });
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   const s = new THREE.Scene(); s.background = new THREE.Color(0x05070b); s.fog = new THREE.Fog(0x05070b, 140, 330);
   const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.24;
 
   const key = new THREE.SpotLight(0xffecd6, 3500, 160, 0.62, 0.6, 1.75); key.position.set(16, 56, 42); key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05; key.shadow.camera.near = 20; key.shadow.camera.far = 130; key.shadow.radius = 3;
+  key.shadow.mapSize.set(cel ? 1024 : 2048, cel ? 1024 : 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05; key.shadow.camera.near = 20; key.shadow.camera.far = 130; key.shadow.radius = 3;
   const rimA = new THREE.DirectionalLight(0x7fa8ff, 1.7); rimA.position.set(-40, 34, -46);
   const rimB = new THREE.DirectionalLight(0xffb27a, 1.1); rimB.position.set(46, 26, -40);
   s.add(key, key.target, rimA, rimB, new THREE.HemisphereLight(0x8fa3c4, 0x2a2119, 0.35));

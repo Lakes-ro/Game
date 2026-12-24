@@ -1,6 +1,6 @@
 // Aumente a versão a cada publicação para os aparelhos pegarem os arquivos novos.
 const CACHE_PREFIX = 'luta-2d-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v8';
+const CACHE_NAME = CACHE_PREFIX + 'v9';
 const ASSETS = [
   './', './index.html', './recursos.js', './manifest.json',
   './luta/index.html', './luta/jogo.js', './tiro/index.html', './tiro/jogo.js',
