@@ -2,7 +2,7 @@
   "name": "arena-de-tiro",
   "private": true,
   "type": "module",
-  "scripts": { "build": "esbuild jogo.js --bundle --minify --target=es2021 --outfile=../jogo.js" },
+  "scripts": { "build": "esbuild jogo.js --bundle --minify --target=es2021 --legal-comments=none --outfile=../../tiro/jogo.js" },
   "dependencies": { "fflate": "0.8.4", "three": "0.187.0" },
   "devDependencies": { "esbuild": "0.28.2" }
 }
