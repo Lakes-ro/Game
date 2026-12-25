@@ -4,12 +4,7 @@ import { inflateSync } from 'fflate';
 /* ===== Dados ===== */
 const R = window.RECURSOS, M = R.meta, Q = M.q, NB = M.nb;
 // Os dois jogos usam os mesmos dados: quem abrir primeiro descompacta e guarda para o outro.
-const bin = R._buf || (R._buf = (() => {
-  const s = atob(R.bin), u = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-  R.bin = '';
-  return inflateSync(u).buffer;
-})());
+const bin = R._buf || (R._buf = (() => { const b = inflateSync(R.raw).buffer; R.raw = null; return b; })()); // navegador sem descompactação nativa
 const TYPES = { int16: Int16Array, uint16: Uint16Array, uint8: Uint8Array, float32: Float32Array };
 const has = (n) => n in M.arr;
 const arr = (n) => { const [t, o, l] = M.arr[n]; return new TYPES[t](bin, o, l); };

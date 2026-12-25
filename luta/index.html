@@ -103,6 +103,7 @@
   }
   @media (hover: none) and (pointer: coarse) { .teclas { display: none; } }
 </style>
+<link rel="preload" href="jogo.js" as="script">
 </head>
 <body>
 <main class="app">
@@ -137,7 +138,15 @@
 </main>
 <div id="aviso" role="status"></div>
 <input type="file" id="arquivo" accept=".json,application/json" hidden>
-<script>window.RECURSOS = (parent !== window && parent.RECURSOS) || null; if (!window.RECURSOS) document.write('<script src="../recursos.js"><\/script>');</script>
-<script src="jogo.js"></script>
+<script>
+// Os dados dos personagens vêm da página 2 em 1 (baixados uma vez); aberto sozinho, este jogo baixa por conta própria.
+(function () {
+  const pai = parent !== window && parent.carregaRecursos ? parent : null;
+  const vai = (R) => { window.RECURSOS = R; const s = document.createElement('script'); s.src = 'jogo.js'; document.body.append(s); };
+  const erro = () => { const c = document.getElementById('carga-txt') || document.getElementById('carga'); if (c) c.textContent = 'Não foi possível baixar os personagens. Confira a internet e recarregue.'; };
+  if (pai) pai.carregaRecursos('./').then(vai, erro);
+  else { const s = document.createElement('script'); s.src = '../carrega.js'; s.onload = () => carregaRecursos('../').then(vai, erro); s.onerror = erro; document.head.append(s); }
+})();
+</script>
 </body>
 </html>

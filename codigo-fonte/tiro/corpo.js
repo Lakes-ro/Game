@@ -38,11 +38,10 @@ var escalaQ = meta.q;
 var NV = meta.nb;
 // Os dois jogos usam os mesmos dados: quem abrir primeiro descompacta e guarda para o outro.
 var buffer = RECURSOS._buf || (RECURSOS._buf = (() => {
-  let n = atob(RECURSOS.bin),
-    e = new Uint8Array(n.length);
-  for (let t = 0; t < n.length; t++) e[t] = n.charCodeAt(t);
-  RECURSOS.bin = "";
-  return inflateSync(e).buffer;
+  // navegador sem descompactação nativa
+  const b = inflateSync(RECURSOS.raw).buffer;
+  RECURSOS.raw = null;
+  return b;
 })());
 var TIPOS_ARRAY = {
   int16: Int16Array,

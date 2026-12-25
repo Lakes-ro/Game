@@ -13,10 +13,12 @@ Os dois jogos usam resolução 1,5x no celular e baixam sozinhos se o aparelho n
 
 ARQUIVOS
 index.html          página 2 em 1: carrega os dados uma vez e faz a troca entre os jogos
-recursos.js         corpos, peles, cabelos e roupas (usado pelos dois jogos)
+carrega.js          baixa os personagens uma vez para os dois jogos
+recursos/           corpos (dados.bin), lista (indice.json) e imagens de pele, cabelo e roupa (img/)
 luta/               jogo de luta (index.html e jogo.js)
 tiro/               jogo de tiro (index.html e jogo.js)
-service-worker.js   uso sem internet. Aumente a versão no topo a cada publicação
+service-worker.js   uso sem internet. Aumente a versão do código a cada publicação
+                    (a dos recursos só se eles mudarem)
 codigo-fonte/luta   código legível da luta
 codigo-fonte/tiro   código legível do tiro
 

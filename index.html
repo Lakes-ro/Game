@@ -84,6 +84,9 @@ function abreMoldura(qual) {
   f.allow = 'fullscreen; screen-wake-lock; autoplay; gamepad';
   f.src = JOGOS[qual].url;
   f.addEventListener('load', () => margens(f));
+  // visível (por baixo do véu) desde já: moldura invisível fica com a animação pausada
+  // pelo navegador e o jogo levava muitos segundos para montar
+  f.classList.add('ver');
   document.body.append(f);
   molduras[qual] = f;
   return f;
@@ -93,16 +96,16 @@ function abreMoldura(qual) {
 window.__pronto = (qual) => { if (esperando && esperando.qual === qual) esperando.ok(); };
 const esperaPronto = (qual) => new Promise((ok) => {
   esperando = { qual, ok };
-  setTimeout(() => { if (esperando?.qual === qual) { veuTxt.textContent = 'Está demorando mais que o normal…'; } }, 15000);
+  setTimeout(() => { if (esperando?.qual === qual && window.RECURSOS) { esperando.lento = true; veuTxt.textContent = 'Está demorando mais que o normal…'; } }, 20000);
 });
 
-async function trocaJogo(qual) {
+async function trocaJogo(qual, primeira) {
   if (!JOGOS[qual] || qual === atual || indo) return;
   indo = qual;
   marca(qual);
   const antes = atual, fa = antes && molduras[antes];
   if (fa) { try { fa.contentWindow.__ativo?.(false); } catch (e) {} }
-  await mostraVeu(molduras[qual] ? 'Trocando…' : qual === 'luta' ? 'Preparando o ringue…' : 'Preparando a arena…');
+  if (!primeira) await mostraVeu(molduras[qual] ? 'Trocando…' : qual === 'luta' ? 'Preparando o ringue…' : 'Preparando a arena…');
   try { localStorage.setItem(CHAVE, qual); } catch (e) {}
   // a luta é boa em pé; libera a rotação que o tiro trava
   if (qual === 'luta') try { screen.orientation?.unlock?.(); } catch (e) {}
@@ -116,34 +119,33 @@ async function trocaJogo(qual) {
   try { f.contentWindow.__ativo?.(true); f.contentWindow.focus(); } catch (e) {}
   someVeu();
   indo = null;
+  if (primeira) guardaOffline();
   if (fa && !MANTEM) setTimeout(() => { if (atual !== antes) { fa.remove(); delete molduras[antes]; } }, 400);
 }
 window.__trocaJogo = trocaJogo;
 
-// Carrega os dados uma vez e já descompacta com o recurso nativo do navegador, quando existe.
-async function prepara() {
-  const R = window.RECURSOS;
-  if (!R) throw new Error('sem dados');
-  if (R.bin && 'DecompressionStream' in window) {
-    try {
-      const s = atob(R.bin), u = new Uint8Array(s.length);
-      for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-      R._buf = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
-      R.bin = '';
-    } catch (e) { delete R._buf; } // o próprio jogo descompacta, se precisar
-  }
-}
+// Começa a baixar os personagens e já abre o jogo: o código do jogo chega enquanto os dados descem.
 function inicia() {
   let qual = 'luta';
   try { qual = JOGOS[localStorage.getItem(CHAVE)] ? localStorage.getItem(CHAVE) : 'luta'; } catch (e) {}
   marca(qual);
-  prepara().then(() => trocaJogo(qual), () => {
-    veuTxt.textContent = 'Não foi possível carregar os dados do jogo.';
+  let ultimo = -1;
+  carregaRecursos('./', (p) => {
+    const n = Math.floor(p * 10) * 10;
+    if (n !== ultimo && !esperando?.lento) { ultimo = n; veuTxt.textContent = n < 100 ? `Baixando os personagens… ${n}%` : (qual === 'luta' ? 'Preparando o ringue…' : 'Preparando a arena…'); }
+  }).catch(() => {
+    veuTxt.textContent = 'Não foi possível baixar o jogo. Confira a internet.';
     const b = document.getElementById('veu-erro'); b.hidden = false; b.onclick = () => location.reload();
   });
+  trocaJogo(qual, true);
 }
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+// O modo sem internet é preparado depois que o jogo abriu, para não disputar a conexão com ele.
+function guardaOffline() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  const vai = () => navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  if ('requestIdleCallback' in window) setTimeout(() => requestIdleCallback(vai, { timeout: 4000 }), 2500); else setTimeout(vai, 3000);
+}
 </script>
-<script src="recursos.js" onload="inicia()" onerror="document.getElementById('veu-txt').textContent='Sem conexão para baixar o jogo. Tente de novo com internet.'"></script>
+<script src="carrega.js" onload="inicia()" onerror="document.getElementById('veu-txt').textContent='Sem conexão para baixar o jogo. Tente de novo com internet.'"></script>
 </body>
 </html>
